@@ -1,0 +1,277 @@
+.calendar-view {
+  --cv-accent: #f6c177;
+  --cv-line: rgb(255 255 255 / 8%);
+
+  max-width: 100%;
+  margin: 0 auto;
+  font-family: var(--font-primary, "Roboto Condensed"), sans-serif;
+  text-align: left;
+}
+
+.calendar-view .cv-title {
+  display: flex;
+  gap: 0.7rem;
+  align-items: baseline;
+  justify-content: center;
+  margin-bottom: 0.5rem;
+  line-height: 1.1;
+}
+
+.calendar-view .cv-month {
+  color: #fff;
+  font-size: 2.2rem;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+}
+
+.calendar-view .cv-year {
+  color: #777;
+  font-size: 1.4rem;
+  font-weight: 300;
+}
+
+.calendar-view .cv-grid {
+  display: grid;
+  gap: 6px;
+}
+
+.calendar-view .cv-weekday {
+  padding-bottom: 4px;
+  color: #888;
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.calendar-view .cv-day {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  height: 102px;
+  min-height: 0;
+  padding: 0.3rem 0.35rem;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 4%);
+  box-shadow: inset 0 0 0 1px var(--cv-line);
+}
+
+.calendar-view.view-weeks .cv-day {
+  height: 200px;
+}
+
+.calendar-view [hidden] {
+  display: none !important;
+}
+
+.calendar-view .cv-day.weekend {
+  background: rgb(255 255 255 / 6%);
+}
+
+.calendar-view .cv-day.other-month {
+  background: transparent;
+  box-shadow: none;
+  opacity: 0.35;
+}
+
+.calendar-view .cv-day.past:not(.today) {
+  opacity: 0.55;
+}
+
+.calendar-view .cv-day.past.other-month {
+  opacity: 0.25;
+}
+
+.calendar-view .cv-day.today {
+  background: rgb(246 193 119 / 10%);
+  box-shadow: inset 0 0 0 2px var(--cv-accent);
+}
+
+.calendar-view .cv-date {
+  align-self: flex-end;
+  min-width: 1.7em;
+  color: #ccc;
+  font-size: 0.95rem;
+  line-height: 1.7em;
+  text-align: center;
+}
+
+.calendar-view .today .cv-date {
+  border-radius: 999px;
+  background: var(--cv-accent);
+  color: #111;
+  font-weight: 700;
+}
+
+.calendar-view .cv-event {
+  display: flex;
+  gap: 5px;
+  align-items: baseline;
+  min-width: 0;
+  padding: 1px 0 1px 7px;
+  border-left: 3px solid var(--cv-color);
+  color: #eee;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.calendar-view .cv-event.all-day {
+  padding: 1px 7px;
+  border-left: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--cv-color) 30%, transparent);
+  color: #fff;
+}
+
+.calendar-view .cv-time {
+  flex-shrink: 0;
+  color: var(--cv-color);
+  font-weight: 600;
+}
+
+.calendar-view .cv-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calendar-view .cv-more {
+  color: #888;
+  font-size: 0.68rem;
+}
+
+.calendar-view.view-weeks .cv-event {
+  font-size: 0.85rem;
+}
+
+/*
+ * Screen layout ("layout: columns"): clock and "Coming up" on the left,
+ * weather on the right, the calendar filling the middle and messages under it.
+ * Everything is sized from the screen size, so it fits any screen without overlapping.
+ */
+html.home-layout {
+  --hl-gap: 2.2vw;
+  --hl-left: 24%;
+  --hl-right: 18%;
+  --hl-messages: 7.5rem;
+  --gap-body-top: 3vh;
+  --gap-body-right: 2.2vw;
+  --gap-body-bottom: 3vh;
+  --gap-body-left: 2.2vw;
+  --gap-modules: 1.4rem;
+
+  font-size: clamp(11px, min(1.05vw, 1.9vh), 48px);
+}
+
+html.home-layout .region.top.left {
+  width: var(--hl-left);
+}
+
+html.home-layout .region.top.right {
+  width: var(--hl-right);
+}
+
+html.home-layout .region.top.left .module,
+html.home-layout .region.top.right .module {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+html.home-layout .region.middle.center {
+  top: 0;
+  right: calc(var(--hl-right) + var(--hl-gap));
+  left: calc(var(--hl-left) + var(--hl-gap));
+  width: auto;
+  transform: none;
+}
+
+html.home-layout .region.middle.center > .container,
+html.home-layout .region.middle.center .module.MMM-CalendarView,
+html.home-layout .region.middle.center .module.MMM-CalendarView .module-content {
+  height: 100%;
+}
+
+html.home-layout .region.bottom.bar > .container {
+  width: calc(100% - var(--hl-left) - var(--hl-right) - 2 * var(--hl-gap));
+  margin: 0 auto;
+}
+
+html.home-layout .calendar-view {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+html.home-layout .calendar-view .cv-grid {
+  flex: 1;
+  min-height: 0;
+  gap: 0.35rem;
+}
+
+html.home-layout .calendar-view .cv-day,
+html.home-layout .calendar-view.view-weeks .cv-day {
+  height: auto;
+}
+
+/* Screens mounted tall (portrait): clock, "Coming up" and weather across the top, calendar below. */
+@media (orientation: portrait) {
+  html.home-layout {
+    --hl-top: 30vh;
+    --hl-messages: 9rem;
+    --gap-body-right: 3vw;
+    --gap-body-left: 3vw;
+
+    font-size: clamp(11px, min(2.1vw, 1.25vh), 48px);
+  }
+
+  html.home-layout .region.top.left {
+    width: 56%;
+  }
+
+  html.home-layout .region.top.right {
+    width: 38%;
+  }
+
+  html.home-layout .region.middle.center {
+    top: var(--hl-top);
+    right: 0;
+    left: 0;
+  }
+
+  html.home-layout .region.bottom.bar > .container {
+    width: 100%;
+  }
+}
+
+/* Module headers ("COMING UP", "THIS WEEK") grow with the screen too. */
+html.home-layout header {
+  padding-bottom: 0.25rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.25;
+}
+
+/* Messages in the left column: stacked, full width, left-aligned. */
+html.home-layout .region.left .home-messages {
+  flex-direction: column;
+  align-items: stretch;
+  max-width: none;
+}
+
+html.home-layout .region.left .home-messages .hm-card {
+  text-align: left;
+}
+
+html.home-layout .region.left .home-messages .hm-card:first-child .hm-text {
+  font-size: 1.2em;
+}
+
+/* Leave room under the calendar only when something is in the bottom bar. */
+html.home-layout .region.middle.center {
+  bottom: 0;
+}
+
+html.home-layout body:has(.region.bottom.bar .module) .region.middle.center {
+  bottom: var(--hl-messages);
+}

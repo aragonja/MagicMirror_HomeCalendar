@@ -81,3 +81,14 @@ yarn.lock
 
 # Vitest temporary test files
 tests/**/.tmp/
+
+# Home Calendar Screen: our own modules are tracked
+!/modules/MMM-HomeMessages
+!/modules/MMM-PhotoArt
+!/modules/MMM-CalendarView
+!/modules/MMM-NowPlaying
+/modules/MMM-NowPlaying/data/
+/modules/MMM-HomeMessages/data/
+/modules/MMM-PhotoArt/data/
+/modules/MMM-PhotoArt/photos/*
+!/modules/MMM-PhotoArt/photos/.gitkeep

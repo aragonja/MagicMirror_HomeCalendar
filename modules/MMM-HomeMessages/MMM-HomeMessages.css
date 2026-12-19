@@ -1,0 +1,62 @@
+.home-messages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  align-items: center;
+  justify-content: center;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.home-messages .hm-card {
+  padding: 0.7rem 1.3rem;
+  border-radius: 0.9rem;
+  background: rgb(255 255 255 / 8%);
+  backdrop-filter: blur(6px);
+  text-align: center;
+}
+
+.home-messages .hm-card:first-child .hm-text {
+  font-size: 1.35em;
+}
+
+.home-messages .hm-to {
+  color: #f6c177;
+  font-size: 0.65em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.home-messages .hm-text {
+  color: #fff;
+  line-height: 1.3;
+  white-space: pre-wrap;
+}
+
+.home-messages .hm-from {
+  color: #aaa;
+  font-size: 0.6em;
+  margin-top: 6px;
+}
+
+.home-messages .hm-new {
+  animation: hm-arrive 1.6s ease-out;
+}
+
+@keyframes hm-arrive {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+    box-shadow: 0 0 0 rgb(246 193 119 / 0%);
+  }
+
+  60% {
+    opacity: 1;
+    box-shadow: 0 0 40px rgb(246 193 119 / 45%);
+  }
+
+  100% {
+    transform: none;
+    box-shadow: 0 0 0 rgb(246 193 119 / 0%);
+  }
+}

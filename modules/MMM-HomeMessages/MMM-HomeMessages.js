@@ -1,0 +1,152 @@
+/*
+ * Shows kind notes that people at home send from their phones,
+ * and passes the screen mode (calendar or photo art) to other modules.
+ */
+Module.register("MMM-HomeMessages", {
+	defaults: {
+		pin: "", // optional PIN the phone page asks for
+		people: [], // names offered in the "For" list, e.g. ["Everyone", "Mom", "Sam"]
+		maxShown: 3, // how many messages are on screen at once
+		maxMessages: 20, // how many are kept
+		defaultHours: 24, // how long a message stays, 0 = until removed
+		showTime: true
+	},
+
+	start () {
+		this.messages = [];
+		this.mode = "calendar";
+		this.seen = new Set();
+		this.sendSocketNotification("HM_CONFIG", {
+			pin: this.config.pin,
+			people: this.config.people,
+			maxMessages: this.config.maxMessages,
+			defaultHours: this.config.defaultHours
+		});
+	},
+
+	getStyles () {
+		return ["MMM-HomeMessages.css"];
+	},
+
+	socketNotificationReceived (notification, payload) {
+		if (notification === "HM_RELOAD") {
+			window.location.reload();
+			return;
+		}
+		if (notification !== "HM_STATE") return;
+		this.messages = payload.messages || [];
+		this.syncCalendars(payload.calendars || []);
+		if (payload.mode !== this.mode) {
+			this.mode = payload.mode;
+			this.sendNotification("HOME_DISPLAY_MODE", { mode: this.mode });
+		}
+		this.updateDom(400);
+	},
+
+	/**
+	 * Calendar modules that show the calendars added from the control app:
+	 * those with `classes: "home-calendars"`, or else the first calendar module.
+	 * @returns {object[]} Calendar module instances.
+	 */
+	calendarModules () {
+		const all = MM.getModules().filter((m) => m.name === "calendar");
+		const marked = all.filter((m) => (m.data.classes || "").split(" ").includes("home-calendars"));
+		return marked.length ? marked : all.slice(0, 1);
+	},
+
+	/**
+	 * Add, change or remove calendars on the calendar module while it runs,
+	 * so new calendars show up without restarting.
+	 * @param {object[]} list Calendars from the control app: { id, name, url, color, symbol }.
+	 */
+	syncCalendars (list) {
+		for (const cal of this.calendarModules()) {
+			if (!cal.homeCalendarsPatched) {
+				// Ignore events from calendars that were removed while running.
+				const original = cal.socketNotificationReceived.bind(cal);
+				cal.socketNotificationReceived = (notification, payload) => {
+					if (notification === "CALENDAR_EVENTS" && !cal.config.calendars.some((c) => c.url === payload.url)) return;
+					original(notification, payload);
+				};
+				cal.homeCalendarsPatched = true;
+			}
+
+			const wanted = new Map(list.map((c) => [c.url, c]));
+			let changed = false;
+
+			// Remove ones that were added from the app before but are gone now.
+			cal.config.calendars = cal.config.calendars.filter((c) => {
+				if (!c.fromHomeApp || wanted.has(c.url)) return true;
+				delete cal.calendarData[c.url];
+				delete cal.calendarDisplayer[c.url];
+				changed = true;
+				return false;
+			});
+
+			for (const item of list) {
+				const existing = cal.config.calendars.find((c) => c.url === item.url);
+				if (existing) {
+					if (existing.fromHomeApp && (existing.name !== item.name || existing.color !== item.color)) {
+						Object.assign(existing, { name: item.name, color: item.color });
+						changed = true;
+					}
+					continue;
+				}
+				// Fetch every event, not just the few the "Coming up" list shows, so the big calendar has them all.
+				cal.config.calendars.push({ name: item.name, url: item.url, color: item.color, symbol: item.symbol, maximumEntries: 500, fromHomeApp: true });
+				cal.addCalendar(item.url, undefined, { maximumEntries: 500 });
+				// Fetch now, even if an earlier try of this link is waiting to retry.
+				cal.notificationReceived("FETCH_CALENDAR", { url: item.url });
+			}
+
+			if (changed) {
+				cal.updateDom(cal.config.animationSpeed);
+				// Let the calendar view drop the removed calendar's events too.
+				if (cal.config.broadcastEvents) cal.broadcastEvents();
+			}
+		}
+	},
+
+	getDom () {
+		const wrapper = document.createElement("div");
+		wrapper.className = "home-messages";
+		const shown = this.messages.slice(0, this.config.maxShown);
+		if (shown.length === 0) {
+			wrapper.classList.add("empty");
+			return wrapper;
+		}
+
+		for (const message of shown) {
+			const card = document.createElement("div");
+			card.className = "hm-card";
+			if (!this.seen.has(message.id)) {
+				card.classList.add("hm-new");
+				this.seen.add(message.id);
+			}
+
+			if (message.to) {
+				const to = document.createElement("div");
+				to.className = "hm-to";
+				to.textContent = `For ${message.to}`;
+				card.appendChild(to);
+			}
+
+			const text = document.createElement("div");
+			text.className = "hm-text";
+			text.textContent = message.text;
+			card.appendChild(text);
+
+			const meta = [];
+			if (message.from) meta.push(`from ${message.from}`);
+			if (this.config.showTime) meta.push(moment(message.createdAt).calendar(null, { sameDay: "LT", lastDay: "[yesterday] LT", sameElse: "ddd LT" }));
+			if (meta.length) {
+				const by = document.createElement("div");
+				by.className = "hm-from";
+				by.textContent = meta.join(" · ");
+				card.appendChild(by);
+			}
+			wrapper.appendChild(card);
+		}
+		return wrapper;
+	}
+});

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1e1b2e" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Home Screen" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <title>Home Screen</title>
+    <link rel="stylesheet" href="phone.css" />
+  </head>
+  <body>
+    <div id="offline" hidden>Can't reach the home screen. Trying again…</div>
+    <main>
+      <h1>Home Screen</h1>
+
+      <section id="pin-box" hidden>
+        <label for="pin">PIN</label>
+        <input id="pin" type="password" inputmode="numeric" autocomplete="off" />
+        <button id="pin-go" type="button" class="primary">Unlock</button>
+      </section>
+
+      <div id="app" hidden>
+        <!-- Messages -->
+        <section data-tab="messages">
+          <form id="send">
+            <label for="text">Message</label>
+            <textarea id="text" maxlength="280" rows="3" placeholder="Dinner's in the oven. Love you!" required></textarea>
+            <div class="emoji" id="emoji">
+              <button type="button">❤️</button><button type="button">😊</button><button type="button">🎉</button> <button type="button">🍕</button><button type="button">🌙</button><button type="button">☀️</button> <button type="button">🐶</button
+              ><button type="button">💪</button>
+            </div>
+            <div class="row">
+              <div>
+                <label for="to">For</label>
+                <input id="to" list="people" maxlength="40" placeholder="Everyone" />
+                <datalist id="people"></datalist>
+              </div>
+              <div>
+                <label for="from">From</label>
+                <input id="from" maxlength="40" placeholder="Your name" />
+              </div>
+            </div>
+            <label for="hours">Show for</label>
+            <select id="hours">
+              <option value="2">2 hours</option>
+              <option value="8">8 hours</option>
+              <option value="24" selected>1 day</option>
+              <option value="72">3 days</option>
+              <option value="168">1 week</option>
+              <option value="0">Until removed</option>
+            </select>
+            <button type="submit" class="primary">Send to screen</button>
+            <p class="status" id="send-status" role="status"></p>
+          </form>
+
+          <h2>On screen now</h2>
+          <ul id="list"></ul>
+        </section>
+
+        <!-- Calendars -->
+        <section data-tab="calendars" hidden>
+          <h2>Calendars on the screen</h2>
+          <ul id="calendars"></ul>
+
+          <h2>Add a calendar</h2>
+          <div class="choice" id="source">
+            <button type="button" data-source="google" class="on">Google</button>
+            <button type="button" data-source="icloud">iCloud</button>
+            <button type="button" data-source="other">Other</button>
+          </div>
+          <ol class="howto" data-source="google">
+            <li>On a computer, open <b>Google Calendar</b> and go to <b>Settings</b>.</li>
+            <li>Under <b>Settings for my calendars</b>, pick the calendar, then <b>Integrate calendar</b>.</li>
+            <li>Copy <b>Secret address in iCal format</b> and paste it below.</li>
+          </ol>
+          <ol class="howto" data-source="icloud" hidden>
+            <li>On your iPhone, open <b>Calendar</b> and tap <b>Calendars</b>.</li>
+            <li>Tap ⓘ next to the calendar and turn on <b>Public Calendar</b>.</li>
+            <li>Tap <b>Share Link</b>, then <b>Copy</b>, and paste it below.</li>
+          </ol>
+          <p class="howto" data-source="other" hidden>Paste any calendar link that ends in <b>.ics</b> or starts with <b>webcal://</b> (Outlook, school or sports calendars, and so on).</p>
+
+          <form id="add-calendar">
+            <label for="cal-name">Name</label>
+            <input id="cal-name" maxlength="40" placeholder="Family" required />
+            <label for="cal-url">Calendar link</label>
+            <input id="cal-url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://… or webcal://…" required />
+            <label>Color</label>
+            <div class="colors" id="cal-colors"></div>
+            <button type="submit" class="primary">Add to screen</button>
+            <p class="status" id="cal-status" role="status"></p>
+          </form>
+        </section>
+
+        <!-- Screen -->
+        <section data-tab="screen" hidden>
+          <h2>What the screen shows</h2>
+          <div class="mode">
+            <button type="button" data-mode="calendar">📅 Calendar</button>
+            <button type="button" data-mode="art">🖼️ Photo art</button>
+          </div>
+
+          <h2>Screen</h2>
+          <button type="button" id="reload" class="wide">🔄 Refresh the screen</button>
+          <p class="status" id="screen-status" role="status"></p>
+
+          <div id="photos" hidden>
+            <h2>Photo art</h2>
+            <ul id="albums"></ul>
+            <ol class="howto">
+              <li>In the <b>Photos</b> app, open a shared album (or make one under <b>Albums</b>, then <b>+</b>, then <b>New Shared Album</b>).</li>
+              <li>Tap the <b>people icon</b> at the top, turn on <b>Public Website</b>, then tap <b>Share Link</b> and <b>Copy</b>.</li>
+              <li>Paste it here. New photos you add to the album show up on the screen within 30 minutes.</li>
+            </ol>
+            <input id="album-link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.icloud.com/sharedalbum/#…" />
+            <button type="button" id="album-add" class="wide">Add album</button>
+            <button type="button" id="album-sync" class="small">Check for new photos now</button>
+            <p class="status" id="album-status" role="status"></p>
+          </div>
+
+          <div id="spotify" hidden>
+            <h2>Music</h2>
+            <p class="hint" id="sp-text"></p>
+            <a id="sp-connect" class="button primary" href="../MMM-NowPlaying/login" hidden>Connect Spotify</a>
+            <div id="sp-paste" hidden>
+              <p class="hint">On a phone, Spotify then opens a page that won't load. That's expected: copy that page's whole address, come back here and paste it below.</p>
+              <input id="sp-url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://127.0.0.1:8080/MMM-NowPlaying/callback?code=…" />
+              <button type="button" id="sp-finish" class="wide">Finish connecting</button>
+            </div>
+            <button type="button" id="sp-disconnect" class="small" hidden>Disconnect Spotify</button>
+            <p class="status" id="sp-status" role="status"></p>
+          </div>
+
+          <h2>Add this app to your phone</h2>
+          <p class="hint"><b>iPhone:</b> tap Share, then <b>Add to Home Screen</b>.<br /><b>Android:</b> tap ⋮, then <b>Add to Home screen</b>.</p>
+        </section>
+      </div>
+    </main>
+
+    <nav id="tabs" hidden>
+      <button type="button" data-tab="messages" class="on"><span>💬</span>Messages</button>
+      <button type="button" data-tab="calendars"><span>📅</span>Calendars</button>
+      <button type="button" data-tab="screen"><span>🖥️</span>Screen</button>
+    </nav>
+    <script src="phone.js"></script>
+  </body>
+</html>

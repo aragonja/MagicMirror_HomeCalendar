@@ -1,0 +1,47 @@
+.photo-art {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+.photo-art .pa-layer {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: var(--pa-fit, cover);
+  opacity: 0;
+  transition: opacity var(--pa-fade, 3s) ease-in-out;
+}
+
+.photo-art .pa-layer.shown {
+  opacity: 1;
+}
+
+.photo-art.drift .pa-layer.shown {
+  animation: pa-drift var(--pa-drift, 60s) linear forwards;
+}
+
+@keyframes pa-drift {
+  from {
+    transform: scale(1);
+  }
+
+  to {
+    transform: scale(1.08) translate(-1%, -1%);
+  }
+}
+
+.photo-art .pa-empty {
+  display: none;
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  color: #888;
+  text-align: center;
+}
+
+.photo-art.no-photos .pa-empty {
+  display: block;
+}
