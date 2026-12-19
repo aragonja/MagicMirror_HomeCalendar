@@ -21,6 +21,16 @@ describe("MMM-PhotoArt iCloud shared albums", () => {
 	it("reads the token from a share link and explains other links", () => {
 		expect(ICloudAlbum.token("https://www.icloud.com/sharedalbum/#B0aGWZuqDGr2rNa")).toBe("B0aGWZuqDGr2rNa");
 		expect(() => ICloudAlbum.token("https://www.icloud.com/photos/")).toThrow(/Public Website/);
+		const longToken = "D2dv3HBnJgJcHjCKHTzj2Grx6NACAEQARog5UlY7AyQNuxliSApw83JlDZr8BL3aaPiq9uGHQ3fY_M";
+		expect(ICloudAlbum.token(`https://www.icloud.com/sharedalbum/#${longToken}`)).toBe(longToken);
+		expect(ICloudAlbum.token(`https://share.icloud.com/photos/${longToken}`)).toBe(longToken);
+		expect(ICloudAlbum.baseUrl(longToken)).toBe(`https://p163-sharedstreams.icloud.com/${longToken}/sharedstreams/`);
+	});
+
+	it("takes the sharp version when the only one under the cap is a preview", () => {
+		const album = new ICloudAlbum("https://www.icloud.com/sharedalbum/#B0aGWZuqDGr2rNa", "/tmp/unused-icloud");
+		const photo = { derivatives: { 456: { checksum: "small", width: "456" }, 2731: { checksum: "big", width: "2731" } } };
+		expect(album.pickVersion(photo).checksum).toBe("big");
 		expect(ICloudAlbum.baseUrl("B0aGWZuqDGr2rNa")).toMatch(/^https:\/\/p\d\d-sharedstreams\.icloud\.com\/B0aGWZuqDGr2rNa\/sharedstreams\/$/);
 	});
 

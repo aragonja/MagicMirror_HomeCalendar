@@ -16,7 +16,9 @@ class ICloudAlbum {
 	 */
 	static token (link) {
 		const text = String(link ?? "").trim();
-		const match = text.match(/sharedalbum\/?#([A-Za-z0-9]+)/) || text.match(/^([AB][A-Za-z0-9]{10,})$/);
+		const match = text.match(/sharedalbum\/?#([A-Za-z0-9_-]{10,})/)
+		  || text.match(/share\.icloud\.com\/photos\/([A-Za-z0-9_-]{10,})/)
+		  || text.match(/^([A-Z][A-Za-z0-9_-]{9,})$/);
 		if (!match) {
 			throw new Error("That isn't an iCloud shared album link. In Photos, open the shared album, tap the people icon, turn on Public Website, then Share Link.");
 		}
@@ -75,7 +77,9 @@ class ICloudAlbum {
 	}
 
 	/**
-	 * Pick the biggest version of a photo that's no wider than maxWidth.
+	 * Pick the biggest version of a photo that's no wider than maxWidth. If that
+	 * would only be a small preview, take the smallest one that's sharp enough
+	 * instead (newer albums often have just a ~450px preview and a ~2700px one).
 	 * @param {object} photo A photo from the album list.
 	 * @returns {object|null} { checksum, width }
 	 */
@@ -86,7 +90,10 @@ class ICloudAlbum {
 		if (versions.length === 0) return null;
 		const fitting = versions.filter((d) => d.width <= this.maxWidth);
 		const pool = fitting.length ? fitting : versions;
-		return pool.reduce((best, d) => (d.width > best.width ? d : best));
+		const best = pool.reduce((top, d) => (d.width > top.width ? d : top));
+		if (best.width >= 1280) return best;
+		const sharper = versions.filter((d) => d.width > best.width).sort((a, b) => a.width - b.width);
+		return sharper[0] || best;
 	}
 
 	/**

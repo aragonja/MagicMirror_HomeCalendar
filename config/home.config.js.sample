@@ -1,0 +1,145 @@
+/* Home Calendar Screen config
+ *
+ * Copy this file to config/config.js and fill in the parts marked TODO.
+ * Setup steps are in HOME_SETUP.md.
+ */
+const config = {
+	// Listen on the home network so phones can open the message page.
+	address: "0.0.0.0",
+	port: 8080,
+	basePath: "/",
+	// Only this Pi and devices on your home Wi-Fi may connect.
+	// TODO: if your router hands out addresses like 10.0.0.x, use "::ffff:10.0.0.0/8" instead.
+	ipWhitelist: ["127.0.0.1", "::ffff:127.0.0.1", "::1", "::ffff:192.168.0.0/16"],
+	trustedProxies: [],
+	useHttps: false,
+	httpsPrivateKey: "",
+	httpsCertificate: "",
+
+	language: "en",
+	locale: "en-US",
+	logLevel: ["INFO", "LOG", "WARN", "ERROR"],
+	timeFormat: 12,
+	units: "imperial",
+
+	modules: [
+		{
+			module: "alert"
+		},
+		{
+			module: "clock",
+			position: "top_left",
+			config: {
+				displaySeconds: false,
+				showDate: true
+			}
+		},
+		{
+			module: "calendar",
+			header: "Coming up",
+			position: "top_left",
+			// Calendars you add in the control app (http://<pi-address>:8080/control) show up here.
+			classes: "home-calendars",
+			config: {
+				maximumEntries: 8, // how many "Coming up" shows
+				maximumNumberOfDays: 120, // how far ahead (and back, for the big calendar) to look
+				fade: false,
+				coloredSymbol: true,
+				broadcastPastEvents: true, // lets the calendar view show earlier days this month
+				calendars: [
+					// Holidays, so the screen is never empty.
+					{
+						name: "holidays",
+						symbol: "star",
+						color: "#9ccfd8",
+						maximumEntries: 500,
+						fetchInterval: 7 * 24 * 60 * 60 * 1000,
+						url: "https://ics.calendarlabs.com/76/mm3137/US_Holidays.ics"
+					}
+					// You can also list calendars here instead of in the app, for example:
+					// { name: "family", symbol: "calendar", color: "#7aa2f7", maximumEntries: 500, url: "https://calendar.google.com/calendar/ical/.../basic.ics" },
+				]
+			}
+		},
+		{
+			module: "weather",
+			position: "top_right",
+			header: "Rohnert Park",
+			config: {
+				appendLocationNameToHeader: false,
+				weatherProvider: "openmeteo",
+				type: "current",
+				// Rohnert Park, CA. Find other places at https://www.latlong.net
+				lat: 38.3396,
+				lon: -122.7011,
+				tempUnits: "imperial", // °F
+				windUnits: "imperial", // mph
+				degreeLabel: true, // show "°F"
+				roundTemp: true
+			}
+		},
+		{
+			module: "weather",
+			position: "top_right",
+			header: "This week",
+			config: {
+				appendLocationNameToHeader: false,
+				weatherProvider: "openmeteo",
+				type: "forecast",
+				lat: 38.3396,
+				lon: -122.7011,
+				tempUnits: "imperial",
+				degreeLabel: true,
+				roundTemp: true,
+				colored: true
+			}
+		},
+		{
+			// Shows what's playing. Set up Spotify (Premium) and/or Last.fm (free) in HOME_SETUP.md.
+			module: "MMM-NowPlaying",
+			position: "top_right",
+			config: {
+				source: "auto", // "spotify", "lastfm", or "auto" (Spotify when connected, otherwise Last.fm)
+				lastfmUser: "", // TODO (Last.fm): your Last.fm user name
+				lastfmApiKey: "", // TODO (Last.fm): API key from https://www.last.fm/api/account/create
+				clientId: "", // TODO (Spotify): Client ID from https://developer.spotify.com/dashboard
+				redirectUri: "http://127.0.0.1:8080/MMM-NowPlaying/callback"
+			}
+		},
+		{
+			// The big calendar in the middle. view: "weeks" shows the next couple of weeks larger.
+			module: "MMM-CalendarView",
+			position: "middle_center",
+			config: {
+				view: "month",
+				firstDayOfWeek: 0, // 0 = Sunday, 1 = Monday
+				maxEventsPerDay: 6 // fewer show if they don't fit, then "+2 more"
+			}
+		},
+		{
+			module: "MMM-HomeMessages",
+			position: "top_left",
+			config: {
+				pin: "", // TODO (optional): a PIN the phone page asks for, e.g. "2468"
+				people: ["Everyone"], // TODO: names to pick from, e.g. ["Everyone", "Mom", "Dad", "Sam"]
+				maxShown: 3,
+				defaultHours: 24
+			}
+		},
+		{
+			// Keep this in fullscreen_below so messages still show on top of the art.
+			module: "MMM-PhotoArt",
+			position: "fullscreen_below",
+			config: {
+				photoDir: "", // empty = modules/MMM-PhotoArt/photos
+				interval: 60,
+				fit: "cover",
+				slowZoom: true,
+				schedule: [] // e.g. [{ from: "21:00", to: "23:30" }]
+			}
+		}
+	]
+};
+
+/*************** DO NOT EDIT THE LINE BELOW ***************/
+if (typeof module !== "undefined") { module.exports = config; }
