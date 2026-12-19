@@ -1,0 +1,311 @@
+/*
+ * The home screen's look: glass panels on a dark backdrop.
+ * Colors, background, font and size come from the control app's Look tab
+ * (MMM-HomeMessages sets the --home-* variables). The values here are the
+ * default look, "Glass Night".
+ * To keep MagicMirror's own look, set `theme: false` on MMM-HomeMessages.
+ */
+
+/* The linter can't follow calc() inside the color variables. */
+/* eslint-disable css/no-invalid-properties */
+html.home-theme {
+  --home-accent: #6ee7f9;
+  --home-accent-2: #b49cff;
+  --home-bg: #05070a;
+  --home-glass: 0.6;
+  --home-dim: 0.45;
+  --home-scale: 1;
+  --home-font: "Space Grotesk";
+  --home-mono: "JetBrains Mono";
+  --home-panel: rgb(255 255 255 / calc(0.015 + var(--home-glass) * 0.05));
+  --home-tile: rgb(255 255 255 / calc(0.02 + var(--home-glass) * 0.045));
+  --home-line: rgb(255 255 255 / calc(0.04 + var(--home-glass) * 0.07));
+  --home-blur: calc(var(--home-glass) * 28px);
+  --home-radius: 1.5rem;
+  --font-primary: var(--home-font);
+  --font-secondary: var(--home-font);
+  --color-text: rgb(255 255 255 / 62%);
+  --color-text-dimmed: rgb(255 255 255 / 42%);
+  --color-text-bright: #fff;
+
+  background: var(--home-bg);
+}
+
+html.home-theme[data-home-font="soft"] {
+  --home-font: "Outfit";
+}
+
+html.home-theme[data-home-font="classic"] {
+  --home-font: "Roboto Condensed";
+}
+
+html.home-theme body {
+  background: transparent;
+  font-family: var(--home-font), "Roboto Condensed", sans-serif;
+}
+
+/* ---------- Backdrop ---------- */
+#home-backdrop {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background-color: var(--home-bg);
+  background-position: center;
+  background-size: cover;
+  pointer-events: none;
+}
+
+#home-backdrop::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+/* "Glow": soft light from two corners in the accent colors. */
+html.home-theme:not([data-home-bg]) #home-backdrop,
+html.home-theme[data-home-bg="glow"] #home-backdrop {
+  background-image: radial-gradient(55% 50% at 100% 0%, color-mix(in srgb, var(--home-accent) 17%, transparent), transparent 72%), radial-gradient(45% 45% at 0% 100%, color-mix(in srgb, var(--home-accent-2) 14%, transparent), transparent 72%);
+}
+
+/* "Photo": darken the picture so text on it stays easy to read. */
+html.home-theme[data-home-bg="photo"] #home-backdrop::after {
+  background: radial-gradient(120% 90% at 50% 40%, transparent, rgb(0 0 0 / 35%)), rgb(0 0 0 / var(--home-dim));
+}
+
+/* ---------- Panels in the side columns ---------- */
+
+html.home-theme .region.top.left .module,
+html.home-theme .region.top.right .module {
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--home-line);
+  border-radius: var(--home-radius);
+  background: var(--home-panel);
+  box-shadow: 0 1.2rem 3rem rgb(0 0 0 / 25%);
+  backdrop-filter: blur(var(--home-blur)) saturate(140%);
+}
+
+html.home-theme .region.top.right .module {
+  text-align: left;
+}
+
+/* No panel for the clock, or for a module with nothing to show. */
+html.home-theme .region.top .module.clock,
+html.home-theme .region.top .module:has(.home-messages.empty),
+html.home-theme .region.top .module:has(.now-playing.empty) {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* Module titles: small spaced capitals, like labels. */
+html.home-theme .module header {
+  padding-bottom: 0;
+  margin-bottom: 0.8rem;
+  border-bottom: 0;
+  color: var(--home-accent);
+  font-family: var(--home-mono), monospace;
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.32em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+/* ---------- Clock ---------- */
+html.home-theme .region.top .module.clock {
+  overflow: visible;
+}
+
+html.home-theme .clock .date {
+  margin-bottom: 0.2rem;
+  color: rgb(255 255 255 / 55%);
+  font-family: var(--home-mono), monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+html.home-theme .clock .time {
+  color: #fff;
+  font-size: 4.6rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+html.home-theme .clock .time sup,
+html.home-theme .clock .clock-second-digital {
+  margin-left: 0.3rem;
+  color: var(--home-accent);
+  font-size: 1.2rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  vertical-align: top;
+}
+
+html.home-theme .clock .period {
+  color: rgb(255 255 255 / 45%);
+  font-size: 1.4rem;
+  font-weight: 400;
+}
+
+/* ---------- "Coming up" list ---------- */
+html.home-theme .calendar table {
+  width: 100%;
+  border-spacing: 0;
+}
+
+html.home-theme .calendar tr.event td {
+  padding: 0.38rem 0;
+  border-top: 1px solid rgb(255 255 255 / 6%);
+  font-size: 0.82rem;
+}
+
+html.home-theme .calendar tr.event:first-child td,
+html.home-theme .calendar tr.dateheader + tr.event td {
+  border-top: 0;
+}
+
+html.home-theme .calendar .title {
+  color: #fff;
+  font-weight: 500;
+}
+
+html.home-theme .calendar .time {
+  padding-left: 0.6rem;
+  color: rgb(255 255 255 / 50%);
+  font-size: 0.72rem;
+}
+
+html.home-theme .calendar .symbol {
+  padding-right: 0.55rem;
+}
+
+html.home-theme .calendar .symbol span {
+  font-size: 0.7rem;
+}
+
+/* ---------- Weather ---------- */
+html.home-theme .weather .large {
+  color: #fff;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+html.home-theme .weather .weathericon {
+  color: var(--home-accent);
+}
+
+html.home-theme .weather .normal.medium,
+html.home-theme .weather .medium.dimmed {
+  font-size: 0.9rem;
+}
+
+html.home-theme .weather-forecast {
+  width: 100%;
+}
+
+html.home-theme .weather-forecast td {
+  padding: 0.22rem 0.25rem;
+  font-size: 0.8rem;
+}
+
+html.home-theme .weather-forecast .day {
+  color: rgb(255 255 255 / 70%);
+  font-family: var(--home-mono), monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+html.home-theme .weather-forecast .weathericon {
+  color: var(--home-accent);
+}
+
+html.home-theme .weather-forecast .min-temp {
+  color: rgb(255 255 255 / 45%);
+}
+
+/* ---------- Messages ---------- */
+html.home-theme .home-messages .hm-card {
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--home-line);
+  border-radius: 1.1rem;
+  background: var(--home-tile);
+  backdrop-filter: none;
+}
+
+html.home-theme .region.top .home-messages .hm-card {
+  border-color: rgb(255 255 255 / 6%);
+  background: rgb(255 255 255 / 3%);
+}
+
+html.home-theme .region.top .home-messages .hm-card:first-child {
+  border-color: color-mix(in srgb, var(--home-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--home-accent) 8%, transparent);
+}
+
+html.home-theme .home-messages .hm-to {
+  margin-bottom: 0.25rem;
+  color: var(--home-accent);
+  font-family: var(--home-mono), monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.25em;
+}
+
+html.home-theme .home-messages .hm-text {
+  font-weight: 500;
+}
+
+html.home-theme .home-messages .hm-from {
+  color: rgb(255 255 255 / 45%);
+  font-family: var(--home-mono), monospace;
+  font-size: 0.56rem;
+  letter-spacing: 0.08em;
+}
+
+html.home-theme .home-messages .hm-new {
+  animation: home-arrive 1.6s ease-out;
+}
+
+@keyframes home-arrive {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+    box-shadow: 0 0 0 transparent;
+  }
+
+  60% {
+    opacity: 1;
+    box-shadow: 0 0 40px color-mix(in srgb, var(--home-accent) 50%, transparent);
+  }
+
+  100% {
+    transform: none;
+    box-shadow: 0 0 0 transparent;
+  }
+}
+
+/* ---------- Now playing ---------- */
+html.home-theme .now-playing {
+  padding: 0;
+  background: none;
+}
+
+html.home-theme .now-playing .np-label {
+  color: var(--home-accent);
+  font-family: var(--home-mono), monospace;
+  letter-spacing: 0.28em;
+}
+
+html.home-theme .now-playing .np-title {
+  font-weight: 600;
+}
+
+html.home-theme .now-playing .np-progress span {
+  background: var(--home-accent);
+  box-shadow: 0 0 10px var(--home-accent);
+}

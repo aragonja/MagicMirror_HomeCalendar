@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#1e1b2e" />
+    <meta name="theme-color" content="#05070a" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -12,14 +12,40 @@
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icon-192.png" />
     <title>Home Screen</title>
+    <link rel="stylesheet" href="../modules/MMM-HomeMessages/fonts/fonts.css" />
     <link rel="stylesheet" href="phone.css" />
   </head>
   <body>
+    <div id="glow" aria-hidden="true"></div>
     <div id="offline" hidden>Can't reach the home screen. Trying again…</div>
-    <main>
-      <h1>Home Screen</h1>
 
-      <section id="pin-box" hidden>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-chat" viewBox="0 0 24 24">
+        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A2.5 2.5 0 0 1 3 13.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-cal" viewBox="0 0 24 24">
+        <rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+        <path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-look" viewBox="0 0 24 24">
+        <path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.6-2.1-.5-1.3.4-2.4 1.7-2.4H18a3 3 0 0 0 3-3C21 7 17 3 12 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+        <circle cx="7.5" cy="11" r="1.3" fill="currentColor" />
+        <circle cx="10.5" cy="7" r="1.3" fill="currentColor" />
+        <circle cx="15.5" cy="7.5" r="1.3" fill="currentColor" />
+      </symbol>
+      <symbol id="i-screen" viewBox="0 0 24 24">
+        <rect x="2.5" y="4" width="19" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+        <path d="M9 21h6M12 17v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      </symbol>
+    </svg>
+
+    <main>
+      <header class="top">
+        <div class="pill"><i id="live-dot"></i><span id="today-label">Home screen</span></div>
+        <h1 id="title">Messages</h1>
+      </header>
+
+      <section id="pin-box" class="card" hidden>
         <label for="pin">PIN</label>
         <input id="pin" type="password" inputmode="numeric" autocomplete="off" />
         <button id="pin-go" type="button" class="primary">Unlock</button>
@@ -27,12 +53,12 @@
 
       <div id="app" hidden>
         <!-- Messages -->
-        <section data-tab="messages">
-          <form id="send">
-            <label for="text">Message</label>
-            <textarea id="text" maxlength="280" rows="3" placeholder="Dinner's in the oven. Love you!" required></textarea>
+        <section data-tab="messages" data-title="Messages">
+          <form id="send" class="card">
+            <p class="label">Write a note // it shows on the screen</p>
+            <textarea id="text" maxlength="280" rows="3" placeholder="Dinner's in the oven. Love you!" required aria-label="Message"></textarea>
             <div class="emoji" id="emoji">
-              <button type="button">❤️</button><button type="button">😊</button><button type="button">🎉</button> <button type="button">🍕</button><button type="button">🌙</button><button type="button">☀️</button> <button type="button">🐶</button
+              <button type="button">❤️</button><button type="button">😊</button><button type="button">🎉</button><button type="button">🍕</button><button type="button">🌙</button><button type="button">☀️</button><button type="button">🐶</button
               ><button type="button">💪</button>
             </div>
             <div class="row">
@@ -59,94 +85,183 @@
             <p class="status" id="send-status" role="status"></p>
           </form>
 
-          <h2>On screen now</h2>
-          <ul id="list"></ul>
+          <div class="card">
+            <p class="label">On screen now</p>
+            <ul id="list" class="rows"></ul>
+          </div>
         </section>
 
         <!-- Calendars -->
-        <section data-tab="calendars" hidden>
-          <h2>Calendars on the screen</h2>
-          <ul id="calendars"></ul>
-
-          <h2>Add a calendar</h2>
-          <div class="choice" id="source">
-            <button type="button" data-source="google" class="on">Google</button>
-            <button type="button" data-source="icloud">iCloud</button>
-            <button type="button" data-source="other">Other</button>
+        <section data-tab="calendars" data-title="Calendars" hidden>
+          <div class="card">
+            <p class="label">On the screen</p>
+            <ul id="calendars" class="rows"></ul>
           </div>
-          <ol class="howto" data-source="google">
-            <li>On a computer, open <b>Google Calendar</b> and go to <b>Settings</b>.</li>
-            <li>Under <b>Settings for my calendars</b>, pick the calendar, then <b>Integrate calendar</b>.</li>
-            <li>Copy <b>Secret address in iCal format</b> and paste it below.</li>
-          </ol>
-          <ol class="howto" data-source="icloud" hidden>
-            <li>On your iPhone, open <b>Calendar</b> and tap <b>Calendars</b>.</li>
-            <li>Tap ⓘ next to the calendar and turn on <b>Public Calendar</b>.</li>
-            <li>Tap <b>Share Link</b>, then <b>Copy</b>, and paste it below.</li>
-          </ol>
-          <p class="howto" data-source="other" hidden>Paste any calendar link that ends in <b>.ics</b> or starts with <b>webcal://</b> (Outlook, school or sports calendars, and so on).</p>
 
-          <form id="add-calendar">
-            <label for="cal-name">Name</label>
-            <input id="cal-name" maxlength="40" placeholder="Family" required />
-            <label for="cal-url">Calendar link</label>
-            <input id="cal-url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://… or webcal://…" required />
-            <label>Color</label>
-            <div class="colors" id="cal-colors"></div>
-            <button type="submit" class="primary">Add to screen</button>
-            <p class="status" id="cal-status" role="status"></p>
-          </form>
+          <div class="card">
+            <p class="label">Add a calendar</p>
+            <div class="seg" id="source">
+              <button type="button" data-source="google" class="on">Google</button>
+              <button type="button" data-source="icloud">iCloud</button>
+              <button type="button" data-source="other">Other</button>
+            </div>
+            <ol class="howto" data-source="google">
+              <li>On a computer, open <b>Google Calendar</b> and go to <b>Settings</b>.</li>
+              <li>Under <b>Settings for my calendars</b>, pick the calendar, then <b>Integrate calendar</b>.</li>
+              <li>Copy <b>Secret address in iCal format</b> and paste it below.</li>
+            </ol>
+            <ol class="howto" data-source="icloud" hidden>
+              <li>On your iPhone, open <b>Calendar</b> and tap <b>Calendars</b>.</li>
+              <li>Tap ⓘ next to the calendar and turn on <b>Public Calendar</b>.</li>
+              <li>Tap <b>Share Link</b>, then <b>Copy</b>, and paste it below.</li>
+            </ol>
+            <p class="howto" data-source="other" hidden>Paste any calendar link that ends in <b>.ics</b> or starts with <b>webcal://</b> (Outlook, school or sports calendars, and so on).</p>
+
+            <form id="add-calendar">
+              <label for="cal-name">Name</label>
+              <input id="cal-name" maxlength="40" placeholder="Family" required />
+              <label for="cal-url">Calendar link</label>
+              <input id="cal-url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://… or webcal://…" required />
+              <label>Color</label>
+              <div class="swatches" id="cal-colors"></div>
+              <button type="submit" class="primary">Add to screen</button>
+              <p class="status" id="cal-status" role="status"></p>
+            </form>
+          </div>
+        </section>
+
+        <!-- Look -->
+        <section data-tab="look" data-title="Look" hidden>
+          <div class="preview" id="preview" aria-hidden="true">
+            <div class="pv-bg"></div>
+            <div class="pv-side">
+              <div class="pv-clock">7:30</div>
+              <div class="pv-panel"><b></b><b></b><b></b></div>
+              <div class="pv-panel pv-msg"><b></b></div>
+            </div>
+            <div class="pv-main">
+              <div class="pv-head"><span class="pv-month">December</span><span class="pv-year">2026</span></div>
+              <div class="pv-grid" id="pv-grid"></div>
+            </div>
+            <div class="pv-side pv-right">
+              <div class="pv-panel"><b></b><b></b></div>
+              <div class="pv-panel"><b></b><b></b><b></b></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <p class="label">Style</p>
+            <div class="presets" id="presets"></div>
+          </div>
+
+          <div class="card">
+            <p class="label">Colors</p>
+            <label>Highlight</label>
+            <div class="swatches" id="accent"></div>
+            <label>Second color <small>(glow and extras)</small></label>
+            <div class="swatches" id="accent2"></div>
+          </div>
+
+          <div class="card">
+            <p class="label">Background</p>
+            <div class="seg" id="bg-type">
+              <button type="button" data-bg="glow">Glow</button>
+              <button type="button" data-bg="solid">Solid</button>
+              <button type="button" data-bg="photo">Picture</button>
+            </div>
+            <div id="bg-color-box">
+              <label>Color</label>
+              <div class="swatches" id="bg-color"></div>
+            </div>
+            <div id="bg-photo">
+              <label>Pictures</label>
+              <div class="photos" id="photos-list"></div>
+              <label class="upload button wide" for="bg-file">Upload a picture</label>
+              <input id="bg-file" type="file" accept="image/*" hidden />
+              <label for="dim">Darken the picture <output id="dim-out"></output></label>
+              <input id="dim" type="range" min="0" max="85" step="5" />
+            </div>
+            <p class="status" id="bg-status" role="status"></p>
+          </div>
+
+          <div class="card">
+            <p class="label">Panels and text</p>
+            <label for="glass">Glass panels <output id="glass-out"></output></label>
+            <input id="glass" type="range" min="0" max="100" step="5" />
+            <label for="size">Text size <output id="size-out"></output></label>
+            <input id="size" type="range" min="80" max="130" step="5" />
+            <label>Font</label>
+            <div class="seg" id="font">
+              <button type="button" data-font="modern" style="font-family: 'Space Grotesk'">Modern</button>
+              <button type="button" data-font="soft" style="font-family: Outfit">Soft</button>
+              <button type="button" data-font="classic" style="font-family: 'Roboto Condensed', 'Arial Narrow', sans-serif">Classic</button>
+            </div>
+          </div>
+
+          <button type="button" id="look-reset" class="wide ghost">Go back to the original look</button>
+          <p class="status" id="look-status" role="status"></p>
         </section>
 
         <!-- Screen -->
-        <section data-tab="screen" hidden>
-          <h2>What the screen shows</h2>
-          <div class="mode">
-            <button type="button" data-mode="calendar">📅 Calendar</button>
-            <button type="button" data-mode="art">🖼️ Photo art</button>
+        <section data-tab="screen" data-title="Screen" hidden>
+          <div class="card">
+            <p class="label">What the screen shows</p>
+            <div class="mode">
+              <button type="button" data-mode="calendar"><span>📅</span>Calendar</button>
+              <button type="button" data-mode="art"><span>🖼️</span>Photo art</button>
+            </div>
+            <button type="button" id="reload" class="wide ghost">Refresh the screen</button>
+            <p class="status" id="screen-status" role="status"></p>
           </div>
 
-          <h2>Screen</h2>
-          <button type="button" id="reload" class="wide">🔄 Refresh the screen</button>
-          <p class="status" id="screen-status" role="status"></p>
-
-          <div id="photos" hidden>
-            <h2>Photo art</h2>
-            <ul id="albums"></ul>
+          <div id="photos" class="card" hidden>
+            <p class="label">Photo art albums</p>
+            <ul id="albums" class="rows"></ul>
             <ol class="howto">
               <li>In the <b>Photos</b> app, open a shared album (or make one under <b>Albums</b>, then <b>+</b>, then <b>New Shared Album</b>).</li>
               <li>Tap the <b>people icon</b> at the top, turn on <b>Public Website</b>, then tap <b>Share Link</b> and <b>Copy</b>.</li>
               <li>Paste it here. New photos you add to the album show up on the screen within 30 minutes.</li>
             </ol>
-            <input id="album-link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.icloud.com/sharedalbum/#…" />
-            <button type="button" id="album-add" class="wide">Add album</button>
-            <button type="button" id="album-sync" class="small">Check for new photos now</button>
+            <input id="album-link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.icloud.com/sharedalbum/#…" aria-label="Shared album link" />
+            <button type="button" id="album-add" class="wide primary">Add album</button>
+            <button type="button" id="album-sync" class="small ghost">Check for new photos now</button>
             <p class="status" id="album-status" role="status"></p>
           </div>
 
-          <div id="spotify" hidden>
-            <h2>Music</h2>
+          <div id="spotify" class="card" hidden>
+            <p class="label">Music</p>
             <p class="hint" id="sp-text"></p>
-            <a id="sp-connect" class="button primary" href="../MMM-NowPlaying/login" hidden>Connect Spotify</a>
+            <a id="sp-connect" class="button spotify" href="../MMM-NowPlaying/login" hidden>Connect Spotify</a>
             <div id="sp-paste" hidden>
               <p class="hint">On a phone, Spotify then opens a page that won't load. That's expected: copy that page's whole address, come back here and paste it below.</p>
-              <input id="sp-url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://127.0.0.1:8080/MMM-NowPlaying/callback?code=…" />
+              <input id="sp-url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://127.0.0.1:8080/MMM-NowPlaying/callback?code=…" aria-label="Spotify address" />
               <button type="button" id="sp-finish" class="wide">Finish connecting</button>
             </div>
-            <button type="button" id="sp-disconnect" class="small" hidden>Disconnect Spotify</button>
+            <button type="button" id="sp-disconnect" class="small ghost" hidden>Disconnect Spotify</button>
             <p class="status" id="sp-status" role="status"></p>
           </div>
 
-          <h2>Add this app to your phone</h2>
-          <p class="hint"><b>iPhone:</b> tap Share, then <b>Add to Home Screen</b>.<br /><b>Android:</b> tap ⋮, then <b>Add to Home screen</b>.</p>
+          <div class="card">
+            <p class="label">Add this app to your phone</p>
+            <p class="hint"><b>iPhone:</b> tap Share, then <b>Add to Home Screen</b>.<br /><b>Android:</b> tap ⋮, then <b>Add to Home screen</b>.</p>
+          </div>
         </section>
       </div>
     </main>
 
     <nav id="tabs" hidden>
-      <button type="button" data-tab="messages" class="on"><span>💬</span>Messages</button>
-      <button type="button" data-tab="calendars"><span>📅</span>Calendars</button>
-      <button type="button" data-tab="screen"><span>🖥️</span>Screen</button>
+      <button type="button" data-tab="messages" class="on">
+        <svg><use href="#i-chat" /></svg>Messages
+      </button>
+      <button type="button" data-tab="calendars">
+        <svg><use href="#i-cal" /></svg>Calendars
+      </button>
+      <button type="button" data-tab="look">
+        <svg><use href="#i-look" /></svg>Look
+      </button>
+      <button type="button" data-tab="screen">
+        <svg><use href="#i-screen" /></svg>Screen
+      </button>
     </nav>
     <script src="phone.js"></script>
   </body>

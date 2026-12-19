@@ -4,8 +4,15 @@
 	const $ = (id) => document.getElementById(id);
 	let pin = localStorage.getItem("home-pin") || "";
 	let calColor = COLORS[0];
+	let presets = {};
+	let backgrounds = [];
+	let theme = null;
+	let themeTimer = null;
+	let pendingTheme = {};
 
 	$("from").value = localStorage.getItem("home-from") || "";
+	const now = new Date();
+	$("today-label").textContent = `${now.toLocaleDateString(undefined, { weekday: "short" })} ${now.getDate()} · Home screen`;
 
 	const setStatus = (id, text, isError = false) => {
 		const el = $(id);
@@ -30,9 +37,11 @@
 			});
 		} catch {
 			$("offline").hidden = false;
+			$("live-dot").classList.add("off");
 			throw new Error("Can't reach the home screen. Is it turned on?");
 		}
 		$("offline").hidden = true;
+		$("live-dot").classList.remove("off");
 		if (res.status === 401) {
 			showPin();
 			throw new Error("Wrong PIN.");
@@ -45,6 +54,8 @@
 	const showTab = (name) => {
 		for (const section of document.querySelectorAll("section[data-tab]")) section.hidden = section.dataset.tab !== name;
 		for (const button of document.querySelectorAll("#tabs button")) button.classList.toggle("on", button.dataset.tab === name);
+		$("title").textContent = document.querySelector(`section[data-tab="${name}"]`)?.dataset.title || "Home";
+		window.scrollTo(0, 0);
 		localStorage.setItem("home-tab", name);
 	};
 	for (const button of document.querySelectorAll("#tabs button")) {
@@ -67,8 +78,10 @@
 		for (const message of messages) {
 			const li = document.createElement("li");
 			const text = document.createElement("span");
-			const who = [message.to && `for ${message.to}`, message.from && `from ${message.from}`].filter(Boolean).join(", ");
-			text.textContent = who ? `${message.text} (${who})` : message.text;
+			text.className = "msg";
+			text.textContent = message.text;
+			const who = [message.to && `For ${message.to}`, message.from && `from ${message.from}`].filter(Boolean).join(" · ");
+			if (who) text.appendChild(Object.assign(document.createElement("small"), { textContent: who }));
 			li.append(
 				text,
 				smallButton("Remove", async () => {
@@ -91,6 +104,7 @@
 			const dot = document.createElement("i");
 			dot.className = "dot";
 			dot.style.background = calendar.color;
+			dot.style.color = calendar.color;
 			const name = document.createElement("span");
 			name.textContent = calendar.name;
 			const badge = document.createElement("em");
@@ -119,6 +133,12 @@
 		}
 		renderMessages(state.messages);
 		renderCalendars(state.calendars || []);
+		if (state.theme) {
+			presets = state.presets || presets;
+			backgrounds = state.backgrounds || [];
+			// Don't undo a change that's still on its way to the screen.
+			if (!themeTimer) renderLook(state.theme);
+		}
 	};
 
 	const refresh = async () => {
@@ -168,7 +188,7 @@
 		swatch.classList.toggle("on", color === calColor);
 		swatch.addEventListener("click", () => {
 			calColor = color;
-			for (const s of document.querySelectorAll(".swatch")) s.classList.toggle("on", s === swatch);
+			for (const s of $("cal-colors").querySelectorAll(".swatch")) s.classList.toggle("on", s === swatch);
 		});
 		$("cal-colors").appendChild(swatch);
 	}
@@ -176,7 +196,7 @@
 	for (const button of document.querySelectorAll("#source button")) {
 		button.addEventListener("click", () => {
 			for (const b of document.querySelectorAll("#source button")) b.classList.toggle("on", b === button);
-			for (const howto of document.querySelectorAll(".howto")) howto.hidden = howto.dataset.source !== button.dataset.source;
+			for (const howto of document.querySelectorAll(".howto[data-source]")) howto.hidden = howto.dataset.source !== button.dataset.source;
 		});
 	}
 
@@ -195,6 +215,192 @@
 			setStatus("cal-status", error.message, true);
 		} finally {
 			button.disabled = false;
+		}
+	});
+
+	// ---------- Look ----------
+	const ACCENTS = ["#6ee7f9", "#60a5fa", "#a78bfa", "#f472b6", "#fda4af", "#fb7185", "#fbbf24", "#fb923c", "#86efac", "#34d399", "#f5f5f5"];
+	const SECONDS = ["#b49cff", "#c4b5fd", "#5eead4", "#34d399", "#fde68a", "#fb7185", "#f472b6", "#93c5fd", "#a3a3a3"];
+	const BG_COLORS = ["#05070a", "#000000", "#07060f", "#0b1020", "#03060d", "#040a07", "#0c0805", "#0d0609", "#14161b", "#1b1530"];
+	const photoUrl = (name) => `backgrounds/${encodeURIComponent(name)}`;
+
+	// A row of color dots, plus a rainbow dot that opens the phone's color picker.
+	const swatchRow = (id, colors, current, onPick) => {
+		const row = $(id);
+		row.replaceChildren();
+		for (const color of colors) {
+			const swatch = Object.assign(document.createElement("button"), { type: "button", className: "swatch" });
+			swatch.style.background = color;
+			swatch.setAttribute("aria-label", `Color ${color}`);
+			swatch.classList.toggle("on", color === current);
+			swatch.addEventListener("click", () => onPick(color));
+			row.appendChild(swatch);
+		}
+		const custom = Object.assign(document.createElement("span"), { className: "swatch custom" });
+		const isCustom = !colors.includes(current);
+		custom.classList.toggle("on", isCustom);
+		if (isCustom) custom.style.background = current;
+		const input = Object.assign(document.createElement("input"), { type: "color", value: current });
+		input.setAttribute("aria-label", "Pick any color");
+		input.addEventListener("input", () => onPick(input.value));
+		custom.appendChild(input);
+		row.appendChild(custom);
+	};
+
+	const pvGrid = $("pv-grid");
+	for (let i = 0; i < 35; i++) {
+		const cell = document.createElement("i");
+		if (i === 20) cell.className = "today";
+		else if ([3, 9, 12, 16, 23, 24, 30].includes(i)) cell.className = "ev";
+		pvGrid.appendChild(cell);
+	}
+
+	const FONTS = { modern: "'Space Grotesk'", soft: "Outfit", classic: "'Roboto Condensed', 'Arial Narrow', sans-serif" };
+
+	const renderLook = (t) => {
+		theme = t;
+		const root = document.documentElement.style;
+		root.setProperty("--accent", t.accent);
+		root.setProperty("--accent-2", t.accent2);
+		root.setProperty("--bg", t.bgColor);
+		document.querySelector("meta[name=theme-color]").content = t.bgColor;
+
+		const preview = $("preview");
+		preview.dataset.bg = t.background;
+		preview.style.setProperty("--pv-bg", t.bgColor);
+		preview.style.setProperty("--pv-dim", String(t.dim / 100));
+		preview.style.setProperty("--pv-glass", String(t.glass / 100));
+		preview.style.setProperty("--pv-font", FONTS[t.font]);
+		preview.querySelector(".pv-bg").style.backgroundImage = t.background === "photo" && t.photo ? `url("${photoUrl(t.photo)}")` : "";
+
+		const list = $("presets");
+		list.replaceChildren();
+		for (const [key, p] of Object.entries(presets)) {
+			const card = Object.assign(document.createElement("button"), { type: "button", className: "preset" });
+			card.classList.toggle("on", t.preset === key);
+			const chip = document.createElement("span");
+			chip.className = "chip";
+			chip.style.setProperty("--p-accent", p.accent);
+			chip.style.background = `radial-gradient(80% 90% at 100% 0%, ${p.accent}55, transparent 70%), radial-gradient(70% 80% at 0% 100%, ${p.accent2}44, transparent 70%), ${p.bgColor}`;
+			card.append(chip, document.createTextNode(p.name));
+			card.addEventListener("click", () => setTheme({ preset: key }));
+			list.appendChild(card);
+		}
+
+		swatchRow("accent", ACCENTS, t.accent, (color) => setTheme({ accent: color }));
+		swatchRow("accent2", SECONDS, t.accent2, (color) => setTheme({ accent2: color }));
+		swatchRow("bg-color", BG_COLORS, t.bgColor, (color) => setTheme({ bgColor: color }));
+
+		for (const b of document.querySelectorAll("#bg-type button")) b.classList.toggle("on", b.dataset.bg === t.background);
+		for (const b of document.querySelectorAll("#font button")) b.classList.toggle("on", b.dataset.font === t.font);
+		$("bg-photo").hidden = t.background !== "photo";
+		$("bg-color-box").hidden = t.background === "photo";
+
+		const photos = $("photos-list");
+		photos.replaceChildren();
+		for (const name of backgrounds) {
+			const tile = Object.assign(document.createElement("button"), { type: "button", className: "photo" });
+			tile.style.backgroundImage = `url("${photoUrl(name)}")`;
+			tile.classList.toggle("on", t.photo === name);
+			tile.setAttribute("aria-label", "Use this picture");
+			tile.addEventListener("click", () => setTheme({ photo: name, background: "photo" }));
+			const remove = Object.assign(document.createElement("span"), { className: "x", textContent: "✕" });
+			remove.setAttribute("role", "button");
+			remove.setAttribute("aria-label", "Delete this picture");
+			remove.addEventListener("click", async (event) => {
+				event.stopPropagation();
+				if (!window.confirm("Delete this picture from the screen?")) return;
+				await call("DELETE", `/backgrounds/${encodeURIComponent(name)}`).catch((e) => setStatus("bg-status", e.message, true));
+				refresh();
+			});
+			tile.appendChild(remove);
+			photos.appendChild(tile);
+		}
+
+		for (const [id, key, unit] of [["dim", "dim", "%"], ["glass", "glass", "%"], ["size", "textSize", "%"]]) {
+			if (document.activeElement !== $(id)) $(id).value = t[key];
+			$(`${id}-out`).textContent = `${t[key]}${unit}`;
+		}
+	};
+
+	// Show a change right away, and send it to the screen a moment later.
+	const setTheme = (changes) => {
+		const next = { ...theme, ...changes };
+		if (changes.preset && presets[changes.preset]) {
+			const { accent, accent2, bgColor } = presets[changes.preset];
+			Object.assign(next, { accent, accent2, bgColor });
+		}
+		if (["accent", "accent2", "bgColor"].some((k) => k in changes)) next.preset = "custom";
+		renderLook(next);
+		pendingTheme = { ...pendingTheme, ...changes };
+		clearTimeout(themeTimer);
+		themeTimer = setTimeout(async () => {
+			const body = pendingTheme;
+			pendingTheme = {};
+			try {
+				const result = await call("PUT", "/theme", body);
+				setStatus("look-status", "");
+				if (!Object.keys(pendingTheme).length) renderLook(result.theme);
+			} catch (error) {
+				setStatus("look-status", error.message, true);
+			} finally {
+				themeTimer = null;
+			}
+		}, 250);
+	};
+
+	for (const b of document.querySelectorAll("#bg-type button")) {
+		b.addEventListener("click", () => {
+			if (b.dataset.bg === "photo" && backgrounds.length === 0) {
+				$("bg-file").click();
+				return;
+			}
+			setTheme({ background: b.dataset.bg, ...(b.dataset.bg === "photo" && !theme.photo ? { photo: backgrounds[0] } : {}) });
+		});
+	}
+	for (const b of document.querySelectorAll("#font button")) b.addEventListener("click", () => setTheme({ font: b.dataset.font }));
+	$("dim").addEventListener("input", () => setTheme({ dim: Number($("dim").value) }));
+	$("glass").addEventListener("input", () => setTheme({ glass: Number($("glass").value) }));
+	$("size").addEventListener("input", () => setTheme({ textSize: Number($("size").value) }));
+	$("look-reset").addEventListener("click", () => {
+		if (window.confirm("Go back to the original Glass Night look? Your pictures stay.")) setTheme({ reset: true, ...presets.glass, preset: "glass", background: "glow", dim: 45, glass: 60, font: "modern", textSize: 100 });
+	});
+
+	// Phone photos are big (and HEIC on iPhone): turn them into a screen-sized JPEG first.
+	const shrink = (file) => new Promise((resolve, reject) => {
+		const img = new Image();
+		const url = URL.createObjectURL(file);
+		img.addEventListener("load", () => {
+			const scale = Math.min(1, 2560 / Math.max(img.naturalWidth, img.naturalHeight));
+			const canvas = document.createElement("canvas");
+			canvas.width = Math.round(img.naturalWidth * scale);
+			canvas.height = Math.round(img.naturalHeight * scale);
+			canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+			URL.revokeObjectURL(url);
+			canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("That picture couldn't be read."))), "image/jpeg", 0.88);
+		});
+		img.addEventListener("error", () => {
+			URL.revokeObjectURL(url);
+			reject(new Error("That picture couldn't be opened. Try a JPEG or PNG."));
+		});
+		img.src = url;
+	});
+
+	$("bg-file").addEventListener("change", async () => {
+		const file = $("bg-file").files[0];
+		$("bg-file").value = "";
+		if (!file) return;
+		setStatus("bg-status", "Uploading…");
+		try {
+			const blob = await shrink(file);
+			const res = await fetch(`${api}/backgrounds`, { method: "POST", headers: { "Content-Type": "image/jpeg", "X-Home-Pin": pin }, body: blob });
+			if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "The upload didn't work.");
+			const data = await res.json();
+			backgrounds = data.backgrounds;
+			renderLook(data.theme);
+			setStatus("bg-status", "It's on the screen now.");
+		} catch (error) {
+			setStatus("bg-status", error.message, true);
 		}
 	});
 

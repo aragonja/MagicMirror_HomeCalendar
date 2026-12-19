@@ -5,6 +5,7 @@ const Log = require("logger");
 const NodeHelper = require("node_helper");
 const MessageStore = require("./messagestore");
 const CalendarStore = require("./calendarstore");
+const ThemeStore = require("./themestore");
 
 /**
  * Hosts the phone page and its small API:
@@ -16,7 +17,11 @@ const CalendarStore = require("./calendarstore");
  *   POST   /MMM-HomeMessages/api/calendars { name, url, color }
  *   PATCH  /MMM-HomeMessages/api/calendars/:id { name, color }
  *   DELETE /MMM-HomeMessages/api/calendars/:id
+ *   PUT    /MMM-HomeMessages/api/theme     { preset, accent, accent2, bgColor, background, photo, dim, glass, font, textSize, reset }
+ *   POST   /MMM-HomeMessages/api/backgrounds   a JPEG, PNG or WebP picture as the body; becomes the background
+ *   DELETE /MMM-HomeMessages/api/backgrounds/:name
  *   POST   /MMM-HomeMessages/api/reload    reloads the screen
+ * Background pictures are served from /MMM-HomeMessages/backgrounds/.
  * /control redirects to the control app.
  * Only devices allowed by `ipWhitelist` in config.js can reach these.
  */
@@ -25,6 +30,7 @@ module.exports = NodeHelper.create({
 		this.config = { pin: "", people: [], maxMessages: 20, defaultHours: 24 };
 		this.store = new MessageStore(path.join(this.path, "data", "messages.json"), this.config);
 		this.calendars = new CalendarStore(path.join(this.path, "data", "calendars.json"));
+		this.theme = new ThemeStore(path.join(this.path, "data", "theme.json"), path.join(this.path, "data", "backgrounds"));
 		if (this.calendars.removedOnLoad) Log.warn(`Removed calendars with links the screen can't read: ${this.calendars.removedOnLoad.join(", ")}`);
 		this.registerRoutes();
 		// Drop expired messages every minute and tell the screen.
@@ -50,7 +56,7 @@ module.exports = NodeHelper.create({
 	},
 
 	broadcast () {
-		this.sendSocketNotification("HM_STATE", { messages: this.store.list(), mode: this.store.mode, calendars: this.calendars.calendars });
+		this.sendSocketNotification("HM_STATE", { messages: this.store.list(), mode: this.store.mode, calendars: this.calendars.calendars, theme: this.theme.theme });
 	},
 
 	/**
@@ -79,7 +85,10 @@ module.exports = NodeHelper.create({
 				messages: this.store.list(),
 				mode: this.store.mode,
 				people: this.config.people || [],
-				calendars: this.calendars.listPublic()
+				calendars: this.calendars.listPublic(),
+				theme: this.theme.theme,
+				presets: ThemeStore.presets,
+				backgrounds: this.theme.photos()
 			});
 		});
 
@@ -135,12 +144,39 @@ module.exports = NodeHelper.create({
 			res.status(204).end();
 		});
 
+		router.put("/theme", (req, res) => {
+			try {
+				const theme = this.theme.update(req.body || {});
+				this.broadcast();
+				res.json({ theme });
+			} catch (error) {
+				res.status(400).json({ error: error.message });
+			}
+		});
+
+		router.post("/backgrounds", express.raw({ type: () => true, limit: "15mb" }), (req, res) => {
+			try {
+				const name = this.theme.addPhoto(req.body);
+				this.broadcast();
+				res.status(201).json({ name, theme: this.theme.theme, backgrounds: this.theme.photos() });
+			} catch (error) {
+				res.status(400).json({ error: error.message });
+			}
+		});
+
+		router.delete("/backgrounds/:name", (req, res) => {
+			if (!this.theme.removePhoto(req.params.name)) return res.status(404).json({ error: "Picture not found." });
+			this.broadcast();
+			res.status(204).end();
+		});
+
 		router.post("/reload", (req, res) => {
 			this.sendSocketNotification("HM_RELOAD", {});
 			res.status(204).end();
 		});
 
 		this.expressApp.use(`/${this.name}/api`, router);
+		this.expressApp.use(`/${this.name}/backgrounds`, express.static(this.theme.photoDir, { maxAge: "7d" }));
 		this.expressApp.get("/control", (req, res) => res.redirect(`/${this.name}/`));
 	}
 });

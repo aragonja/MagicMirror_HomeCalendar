@@ -9,13 +9,15 @@ Module.register("MMM-HomeMessages", {
 		maxShown: 3, // how many messages are on screen at once
 		maxMessages: 20, // how many are kept
 		defaultHours: 24, // how long a message stays, 0 = until removed
-		showTime: true
+		showTime: true,
+		theme: true // use the look picked in the control app (colors, background, font); false keeps MagicMirror's own
 	},
 
 	start () {
 		this.messages = [];
 		this.mode = "calendar";
 		this.seen = new Set();
+		if (this.config.theme) document.documentElement.classList.add("home-theme");
 		this.sendSocketNotification("HM_CONFIG", {
 			pin: this.config.pin,
 			people: this.config.people,
@@ -25,7 +27,7 @@ Module.register("MMM-HomeMessages", {
 	},
 
 	getStyles () {
-		return ["MMM-HomeMessages.css"];
+		return this.config.theme ? [this.file("fonts/fonts.css"), "home-theme.css", "MMM-HomeMessages.css"] : ["MMM-HomeMessages.css"];
 	},
 
 	socketNotificationReceived (notification, payload) {
@@ -36,6 +38,7 @@ Module.register("MMM-HomeMessages", {
 		if (notification !== "HM_STATE") return;
 		this.messages = payload.messages || [];
 		this.syncCalendars(payload.calendars || []);
+		if (this.config.theme && payload.theme) this.applyTheme(payload.theme);
 		if (payload.mode !== this.mode) {
 			this.mode = payload.mode;
 			this.sendNotification("HOME_DISPLAY_MODE", { mode: this.mode });
@@ -105,6 +108,31 @@ Module.register("MMM-HomeMessages", {
 				if (cal.config.broadcastEvents) cal.broadcastEvents();
 			}
 		}
+	},
+
+	/**
+	 * Put the look from the control app on the whole screen.
+	 * @param {object} theme Settings from the theme store.
+	 */
+	applyTheme (theme) {
+		const root = document.documentElement;
+		let backdrop = document.getElementById("home-backdrop");
+		if (!backdrop) {
+			backdrop = document.createElement("div");
+			backdrop.id = "home-backdrop";
+			document.body.prepend(backdrop);
+		}
+		root.dataset.homeBg = theme.background;
+		root.dataset.homeFont = theme.font;
+		root.style.setProperty("--home-accent", theme.accent);
+		root.style.setProperty("--home-accent-2", theme.accent2);
+		root.style.setProperty("--home-bg", theme.bgColor);
+		root.style.setProperty("--home-glass", String(theme.glass / 100));
+		root.style.setProperty("--home-dim", String(theme.dim / 100));
+		root.style.setProperty("--home-scale", String(theme.textSize / 100));
+		backdrop.style.backgroundImage = theme.background === "photo" && theme.photo ? `url("/${this.name}/backgrounds/${encodeURIComponent(theme.photo)}")` : "";
+		// Panels hide events that no longer fit when sizes change.
+		window.dispatchEvent(new Event("resize"));
 	},
 
 	getDom () {

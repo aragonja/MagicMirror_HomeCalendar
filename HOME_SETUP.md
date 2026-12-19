@@ -42,10 +42,11 @@ On the computer running the screen itself, it's `http://localhost:8080/control`.
 
 Add it to your phone's home screen so it opens like an app: on iPhone tap **Share**, then **Add to Home Screen**; on Android tap **⋮**, then **Add to Home screen**.
 
-The app has three tabs:
+The app has four tabs:
 
 - **Messages:** write a note, add an emoji, choose who it's for and who it's from, and how long it stays (2 hours up to a week, or until removed). You can remove messages too.
 - **Calendars:** add or remove Google and iCloud calendars (steps for each are shown in the app). New calendars appear on the screen within a few seconds, without a restart.
+- **Look:** change how the screen looks. Pick a style (Glass Night, Aurora, Ember, Forest, Rosé, Deep Sea or Graphite), or choose your own highlight and second color. For the background, pick **Glow** (soft light in your colors), **Solid**, or **Picture** to upload a photo from your phone and choose how much to darken it. You can also set how strong the glass panels are, the text size and the font. A small preview at the top shows your changes, and the screen changes within a second.
 - **Screen:** switch between **Calendar** and **Photo art**, or refresh the screen.
 
 ### Getting calendar links
@@ -54,19 +55,20 @@ The app has three tabs:
 
 **iCloud Calendar:** on your iPhone, open **Calendar**, tap **Calendars**, then the ⓘ next to the calendar. Turn on **Public Calendar**, tap **Share Link** and copy it. "Public" means anyone with the link can view it; the link is long and not listed anywhere.
 
-Calendars added in the app are saved in `modules/MMM-HomeMessages/data/calendars.json` on the Pi. You can also list calendars in `config.js` under the `calendar` module, as the holidays one is.
+Calendars added in the app are saved in `modules/MMM-HomeMessages/data/calendars.json` on the Pi, the look in `data/theme.json`, and uploaded background pictures in `data/backgrounds/`. You can also list calendars in `config.js` under the `calendar` module, as the holidays one is.
 
 ### App settings
 
 In `config.js`, under `MMM-HomeMessages`:
 
-| Option         | What it does                                | Default |
-| -------------- | ------------------------------------------- | ------- |
-| `pin`          | A PIN the app asks for once. Empty = no PIN | `""`    |
-| `people`       | Names offered in the "For" box              | `[]`    |
-| `maxShown`     | Messages on screen at once                  | `3`     |
-| `maxMessages`  | Messages kept                               | `20`    |
-| `defaultHours` | How long a message stays when not chosen    | `24`    |
+| Option         | What it does                                                           | Default |
+| -------------- | ---------------------------------------------------------------------- | ------- |
+| `pin`          | A PIN the app asks for once. Empty = no PIN                            | `""`    |
+| `people`       | Names offered in the "For" box                                         | `[]`    |
+| `maxShown`     | Messages on screen at once                                             | `3`     |
+| `maxMessages`  | Messages kept                                                          | `20`    |
+| `defaultHours` | How long a message stays when not chosen                               | `24`    |
+| `theme`        | Use the look from the Look tab. `false` keeps MagicMirror's plain look | `true`  |
 
 Only devices allowed by `ipWhitelist` in `config.js` can open the app. The sample allows `192.168.x.x`, which covers most home routers. If your phone's address starts with `10.`, change it to `"::ffff:10.0.0.0/8"`.
 

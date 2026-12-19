@@ -17,7 +17,58 @@ Module.register("MMM-CalendarView", {
 	start () {
 		this.events = [];
 		this.scheduleMidnight();
-		if (this.config.layout === "columns") document.documentElement.classList.add("home-layout");
+		if (this.config.layout === "columns") {
+			document.documentElement.classList.add("home-layout");
+			this.watchTopRegions();
+		}
+	},
+
+	/*
+	 * On a tall (portrait) screen the calendar sits under the clock, lists and
+	 * weather. Their height changes with what they show, so measure them and
+	 * start the calendar just below the taller column.
+	 */
+	watchTopRegions () {
+		const root = document.documentElement;
+		const balance = (portrait) => {
+			// In portrait the left column gets long, so messages move under the weather.
+			const messages = document.querySelector(".region.top.left .module.MMM-HomeMessages, .region.top.right .module.MMM-HomeMessages.moved-right");
+			if (!messages) return;
+			const right = document.querySelector(".region.top.right .container");
+			if (portrait && !messages.classList.contains("moved-right") && right) {
+				messages.homeHome = { parent: messages.parentNode, next: messages.nextSibling };
+				messages.classList.add("moved-right");
+				right.appendChild(messages);
+			} else if (!portrait && messages.classList.contains("moved-right") && messages.homeHome) {
+				messages.homeHome.parent.insertBefore(messages, messages.homeHome.next);
+				messages.classList.remove("moved-right");
+			}
+		};
+		const measure = () => {
+			const portrait = window.matchMedia("(orientation: portrait)").matches;
+			balance(portrait);
+			if (!portrait) {
+				root.style.removeProperty("--hl-top");
+				return;
+			}
+			const body = document.body.getBoundingClientRect();
+			let bottom = 0;
+			for (const region of document.querySelectorAll(".region.top.left, .region.top.right")) {
+				for (const module of region.querySelectorAll(".module")) {
+					if (module.offsetHeight > 0) bottom = Math.max(bottom, module.getBoundingClientRect().bottom - body.top);
+				}
+			}
+			const gap = parseFloat(getComputedStyle(root).fontSize) * 1.6;
+			root.style.setProperty("--hl-top", `${Math.round(bottom + gap)}px`);
+		};
+		const observer = new ResizeObserver(measure);
+		const start = () => {
+			for (const region of document.querySelectorAll(".region.top.left, .region.top.right")) observer.observe(region);
+			measure();
+		};
+		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+		else start();
+		window.addEventListener("resize", measure);
 	},
 
 	getStyles () {
@@ -115,6 +166,45 @@ Module.register("MMM-CalendarView", {
 		}
 	},
 
+	/**
+	 * Month name, year, and a small line saying what's on today and this week.
+	 * @param {moment.Moment} month The month shown.
+	 * @param {moment.Moment} today Start of today.
+	 * @returns {HTMLElement} The header.
+	 */
+	header (month, today) {
+		const head = document.createElement("div");
+		head.className = "cv-head";
+
+		const left = document.createElement("div");
+		left.className = "cv-heading";
+		const pill = document.createElement("div");
+		pill.className = "cv-pill";
+		const dot = document.createElement("i");
+		const text = document.createElement("span");
+		const weekEnd = moment(today).add(7, "days");
+		const startOf = (e) => moment(Number(e.startDate));
+		const endOf = (e) => moment(Number(e.endDate) - (e.fullDayEvent ? 1 : 0));
+		const todayCount = this.events.filter((e) => startOf(e).isBefore(moment(today).add(1, "day")) && endOf(e).isSameOrAfter(today)).length;
+		const weekCount = this.events.filter((e) => startOf(e).isBefore(weekEnd) && endOf(e).isSameOrAfter(today)).length;
+		const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+		const parts = [today.format("ddd D")];
+		parts.push(todayCount ? `${plural(todayCount, "event")} today` : "Nothing today");
+		if (weekCount > todayCount) parts.push(`${weekCount} this week`);
+		text.textContent = parts.join(" · ");
+		pill.append(dot, text);
+		const name = document.createElement("div");
+		name.className = "cv-month";
+		name.textContent = month.format("MMMM");
+		left.append(pill, name);
+
+		const year = document.createElement("div");
+		year.className = "cv-year";
+		year.textContent = month.format("YYYY");
+		head.append(left, year);
+		return head;
+	},
+
 	timeLabel (event) {
 		const time = moment(Number(event.startDate));
 		if (globalThis.config.timeFormat === 24) return time.format("HH:mm");
@@ -130,16 +220,7 @@ Module.register("MMM-CalendarView", {
 		wrapper.className = `calendar-view view-${this.config.view}`;
 		if (this.config.layout !== "columns") wrapper.style.width = this.config.width;
 
-		const title = document.createElement("div");
-		title.className = "cv-title";
-		const monthName = document.createElement("span");
-		monthName.className = "cv-month";
-		monthName.textContent = month.format("MMMM");
-		const year = document.createElement("span");
-		year.className = "cv-year";
-		year.textContent = month.format("YYYY");
-		title.append(monthName, year);
-		wrapper.appendChild(title);
+		wrapper.appendChild(this.header(month, today));
 
 		const grid = document.createElement("div");
 		grid.className = "cv-grid";
@@ -166,10 +247,19 @@ Module.register("MMM-CalendarView", {
 			if (this.config.view === "month" && !day.isSame(month, "month")) cell.classList.add("other-month");
 			if (day.day() === 0 || day.day() === 6) cell.classList.add("weekend");
 
-			const number = document.createElement("div");
+			const top = document.createElement("div");
+			top.className = "cv-top";
+			const number = document.createElement("span");
 			number.className = "cv-date";
 			number.textContent = day.date() === 1 && this.config.view === "weeks" ? day.format("MMM D") : day.format("D");
-			cell.appendChild(number);
+			top.appendChild(number);
+			if (day.isSame(today, "day")) {
+				const tag = document.createElement("span");
+				tag.className = "cv-today";
+				tag.textContent = this.translate("TODAY");
+				top.appendChild(tag);
+			}
+			cell.appendChild(top);
 
 			const events = byDay.get(day.format("YYYY-MM-DD")) || [];
 			const limit = this.config.maxEventsPerDay;
@@ -195,7 +285,10 @@ Module.register("MMM-CalendarView", {
 			grid.appendChild(cell);
 		}
 
-		wrapper.appendChild(grid);
+		const panel = document.createElement("div");
+		panel.className = "cv-panel";
+		panel.appendChild(grid);
+		wrapper.appendChild(panel);
 		grid.style.gridTemplateRows = `auto repeat(${grid.querySelectorAll(".cv-day").length / columns.length}, 1fr)`;
 		// Once the grid is on screen (and whenever it changes size), hide events that don't fit.
 		new ResizeObserver(() => this.fitCells(wrapper)).observe(wrapper);
