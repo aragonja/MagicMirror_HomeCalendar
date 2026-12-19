@@ -1,3 +1,4 @@
+/* global PhotoArtRules */
 /*
  * Photo art mode: a full-screen, slowly fading slideshow that takes over
  * the screen. Turn it on from the phone page, or on a schedule.
@@ -11,7 +12,7 @@ Module.register("MMM-PhotoArt", {
 		fit: "cover", // "cover" fills the screen, "contain" shows the whole photo
 		slowZoom: true, // gentle Ken Burns drift
 		keepVisible: ["MMM-HomeMessages"], // modules that stay on top of the art
-		schedule: [], // e.g. [{ from: "21:00", to: "23:30" }] turns art mode on automatically
+		schedule: [], // e.g. [{ from: "21:00", to: "23:30" }]. Easier: set schedules in the control app (Screen tab).
 		rescanMinutes: 30
 	},
 
@@ -21,6 +22,9 @@ Module.register("MMM-PhotoArt", {
 		this.index = -1;
 		this.manualArt = false;
 		this.scheduleArt = false;
+		this.rules = PhotoArtRules.clean({});
+		this.motion = { lastMotion: 0, sensorSeen: false };
+		this.reason = "";
 		this.active = false;
 		this.lock = `MMM-PhotoArt-${this.identifier}`;
 		this.sendSocketNotification("PA_SCAN", { photoDir: this.config.photoDir });
@@ -30,6 +34,10 @@ Module.register("MMM-PhotoArt", {
 
 	getStyles () {
 		return ["MMM-PhotoArt.css"];
+	},
+
+	getScripts () {
+		return [this.file("rules.js")];
 	},
 
 	getDom () {
@@ -57,13 +65,25 @@ Module.register("MMM-PhotoArt", {
 			this.hide(0, () => {}, { lockString: this.lock });
 			this.checkSchedule();
 		}
+		// Motion from a PIR module on the Pi (such as MMM-PIR-Sensor), or another module.
+		if (notification === "USER_PRESENCE" || notification === "HOME_MOTION") {
+			const present = notification === "HOME_MOTION" ? payload?.state !== "clear" : Boolean(payload);
+			this.sendSocketNotification("PA_PRESENCE", { present, sensor: payload?.sensor });
+		}
 		if (notification === "HOME_DISPLAY_MODE") {
 			this.manualArt = payload?.mode === "art";
 			this.apply();
+			this.reportStatus();
 		}
 	},
 
 	socketNotificationReceived (notification, payload) {
+		if (notification === "PA_RULES") {
+			this.rules = PhotoArtRules.clean(payload.rules);
+			this.motion = payload.motion || this.motion;
+			this.checkSchedule();
+			return;
+		}
 		if (notification !== "PA_PHOTOS") return;
 		const same = JSON.stringify(payload.photos) === JSON.stringify(this.photos);
 		this.photos = payload.photos;
@@ -90,13 +110,27 @@ Module.register("MMM-PhotoArt", {
 	},
 
 	checkSchedule () {
-		const now = this.inSchedule();
+		// Schedules from config.js, plus the rules set in the control app.
+		const fromApp = PhotoArtRules.decide(this.rules, this.motion);
+		const fromConfig = this.inSchedule();
+		const motionWins = fromApp.reason === "motion";
+		const now = motionWins ? false : fromApp.art || fromConfig;
+		this.reason = motionWins ? "motion" : fromApp.art ? fromApp.reason : fromConfig ? "schedule" : "";
 		if (now !== this.scheduleArt) {
 			this.scheduleArt = now;
-			// Entering or leaving a scheduled window wins over the last tap on the phone.
+			// Starting or ending photo time by itself wins over the last tap on the phone.
 			this.manualArt = now;
 			this.apply();
 		}
+		this.reportStatus();
+	},
+
+	reportStatus () {
+		const status = { active: this.manualArt, reason: this.manualArt && !this.scheduleArt ? "app" : this.reason };
+		const key = JSON.stringify(status);
+		if (key === this.lastStatus) return;
+		this.lastStatus = key;
+		this.sendSocketNotification("PA_STATUS", status);
 	},
 
 	apply () {

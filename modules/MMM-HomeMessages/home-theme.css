@@ -91,7 +91,8 @@ html.home-theme .region.top.right .module {
 /* No panel for the clock, or for a module with nothing to show. */
 html.home-theme .region.top .module.clock,
 html.home-theme .region.top .module:has(.home-messages.empty),
-html.home-theme .region.top .module:has(.now-playing.empty) {
+html.home-theme .region.top .module:has(.now-playing.empty),
+html.home-theme .region.top .module:has(.home-extras.empty) {
   padding: 0;
   border: 0;
   background: none;
@@ -308,4 +309,11 @@ html.home-theme .now-playing .np-title {
 html.home-theme .now-playing .np-progress span {
   background: var(--home-accent);
   box-shadow: 0 0 10px var(--home-accent);
+}
+
+/* Cards with nothing to show right now (no commute this hour, empty list, no music) take no room. */
+html.home-theme .region .module:has(> .module-content > .home-extras.empty),
+html.home-theme .region .module:has(> .module-content > .now-playing.empty),
+html.home-theme .region .module:has(> .module-content > .home-messages.empty) {
+  display: none;
 }

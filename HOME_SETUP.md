@@ -40,14 +40,45 @@ http://192.168.1.42:8080/control
 
 On the computer running the screen itself, it's `http://localhost:8080/control`.
 
-Add it to your phone's home screen so it opens like an app: on iPhone tap **Share**, then **Add to Home Screen**; on Android tap **⋮**, then **Add to Home screen**.
+The easy way to open it: for the first 3 minutes after the screen starts, it shows a QR code in the corner. Point your phone's camera at it. You can show the code again any time from the app (**Screen** tab, **Show the code on the TV**), and that card also has a QR code to share with someone else's phone.
 
-The app has four tabs:
+### Install it as an app
+
+The control page is an installable app: it gets its own icon, opens full screen without the browser bars, and has shortcuts (press and hold the icon for Messages, Lists or Look).
+
+- **iPhone:** open the link in **Safari**, tap **Share** (the square with the arrow), then **Add to Home Screen**, then **Add**.
+- **Android:** open the link in **Chrome**, tap **⋮**, then **Add to Home screen** (or **Install app**).
+
+At home, over plain `http://`, the app needs the Pi to be on, and it shows "Can't reach the screen" when you're out of the house. To use it from anywhere, with a proper `https://` address that also lets the app keep working while it loads, set up Tailscale below.
+
+### Use the app away from home (Tailscale, free)
+
+[Tailscale](https://tailscale.com) makes a private network between your phone and the Pi. Nothing is opened on your router and nobody else can reach the screen.
+
+1. Make a free Tailscale account. In the [admin console](https://login.tailscale.com/admin/dns), under **DNS**, turn on **MagicDNS** and **HTTPS Certificates**.
+2. On the Pi:
+
+   ```bash
+   curl -fsSL https://tailscale.com/install.sh | sh
+   sudo tailscale up
+   sudo tailscale serve --bg 8080
+   ```
+
+   The last command prints the Pi's address, such as `https://homepi.tail1234.ts.net/`.
+
+3. Install the **Tailscale** app on your phone and sign in with the same account.
+4. Open `https://homepi.tail1234.ts.net/control` (with your Pi's name) and add it to your home screen as above. It works at home and away.
+5. So the TV's QR code shows that address too, put it in `config.js` under `MMM-HomeMessages`: `appUrl: "https://homepi.tail1234.ts.net/control"`.
+
+Requests through `tailscale serve` reach MagicMirror from the Pi itself, which `ipWhitelist` already allows, so nothing else needs changing. To turn it off: `sudo tailscale serve --https=443 off`.
+
+The app has five tabs:
 
 - **Messages:** write a note, add an emoji, choose who it's for and who it's from, and how long it stays (2 hours up to a week, or until removed). You can remove messages too.
 - **Calendars:** add or remove Google and iCloud calendars (steps for each are shown in the app). New calendars appear on the screen within a few seconds, without a restart.
+- **Lists:** the shared grocery list (add from any phone, tap to check off, then **Clear checked items**) and birthdays (name, date, and an optional message for the day).
 - **Look:** change how the screen looks. Pick a style (Glass Night, Aurora, Ember, Forest, Rosé, Deep Sea or Graphite), or choose your own highlight and second color. For the background, pick **Glow** (soft light in your colors), **Solid**, or **Picture** to upload a photo from your phone and choose how much to darken it. You can also set how strong the glass panels are, the text size and the font. A small preview at the top shows your changes, and the screen changes within a second.
-- **Screen:** switch between **Calendar** and **Photo art**, or refresh the screen.
+- **Screen:** switch between **Calendar** and **Photo art**, refresh the screen, and set up **Night mode** and **Morning drive times**.
 
 ### Getting calendar links
 
@@ -69,8 +100,18 @@ In `config.js`, under `MMM-HomeMessages`:
 | `maxMessages`  | Messages kept                                                          | `20`    |
 | `defaultHours` | How long a message stays when not chosen                               | `24`    |
 | `theme`        | Use the look from the Look tab. `false` keeps MagicMirror's plain look | `true`  |
+| `pairOnStart`  | Minutes the "control this screen" QR code shows at start. `0` = never  | `3`     |
+| `appUrl`       | The address in the QR code. Empty = the Pi's home Wi-Fi address        | `""`    |
 
-Only devices allowed by `ipWhitelist` in `config.js` can open the app. The sample allows `192.168.x.x`, which covers most home routers. If your phone's address starts with `10.`, change it to `"::ffff:10.0.0.0/8"`.
+Only devices allowed by `ipWhitelist` in `config.js` can open the app. The sample allows every home network (`192.168.x.x`, `10.x.x.x` and `172.16–31.x.x`, whatever your router uses) plus your Tailscale devices, and nothing from the internet. `address` must be `"0.0.0.0"` so phones can reach the Pi at all.
+
+If your phone shows **"This device is not allowed to access your mirror"**, your `config.js` has an older list. Replace the `ipWhitelist` line with the one from `config/home.config.js.sample`:
+
+```text
+ipWhitelist: ["127.0.0.1", "::1", "192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12", "100.64.0.0/10", "fc00::/7", "fe80::/10"],
+```
+
+Then restart MagicMirror (`pm2 restart magicmirror`, or stop and start `npm run start`). Write the ranges plainly, as above: this version of MagicMirror doesn't match ranges written as `"::ffff:192.168.0.0/16"`, so that form blocks every phone. `ipWhitelist: []` also works, but it lets in any device that can reach the Pi.
 
 ## 3. The big calendar
 
@@ -149,20 +190,71 @@ To copy photos from a Windows PC: `scp -r C:\path\to\photos pi@192.168.1.42:~/Ma
 
 Settings under `MMM-PhotoArt`:
 
-| Option        | What it does                                                               | Default                |
-| ------------- | -------------------------------------------------------------------------- | ---------------------- |
-| `photoDir`    | Folder with the photos                                                     | the module's `photos`  |
-| `interval`    | Seconds per photo                                                          | `60`                   |
-| `fade`        | Seconds of crossfade                                                       | `3`                    |
-| `fit`         | `"cover"` fills the screen, `"contain"` shows the whole photo              | `"cover"`              |
-| `slowZoom`    | Gentle slow zoom on each photo                                             | `true`                 |
-| `shuffle`     | Random order                                                               | `true`                 |
-| `keepVisible` | Modules that stay on top of the art                                        | `["MMM-HomeMessages"]` |
-| `schedule`    | Times art mode turns on by itself, e.g. `[{ from: "21:00", to: "23:30" }]` | `[]`                   |
+| Option        | What it does                                                                                              | Default                |
+| ------------- | --------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `photoDir`    | Folder with the photos                                                                                    | the module's `photos`  |
+| `interval`    | Seconds per photo                                                                                         | `60`                   |
+| `fade`        | Seconds of crossfade                                                                                      | `3`                    |
+| `fit`         | `"cover"` fills the screen, `"contain"` shows the whole photo                                             | `"cover"`              |
+| `slowZoom`    | Gentle slow zoom on each photo                                                                            | `true`                 |
+| `shuffle`     | Random order                                                                                              | `true`                 |
+| `keepVisible` | Modules that stay on top of the art                                                                       | `["MMM-HomeMessages"]` |
+| `schedule`    | Times art mode turns on by itself, e.g. `[{ from: "21:00", to: "23:30" }]`. Easier: Photo time in the app | `[]`                   |
 
 Keep the module at `position: "fullscreen_below"` so messages still show on top of the photos.
 
-## 7. Start on boot
+### Photo time: when photos come on by themselves
+
+In the app, go to **Screen**, then **Photo time**:
+
+- **Add a photo time**: pick the days and the hours, for example weekdays 9:00 to 3:00 while everyone's at work and school. A time past midnight (10 PM to 2 AM) belongs to the day it starts on. You can add up to 10.
+- **Show photos when nobody's around**: with a motion sensor, photos come on after 5 to 60 minutes with no motion.
+- **Motion brings the calendar back**: when someone walks by during photo time, the calendar shows for a few minutes, then the photos return.
+
+The card says what the screen is doing now and why. Tapping **Calendar** or **Photo art** in the app still switches right away; the next photo time starting or ending takes over again. Times set in `config.js` (`schedule`) still work too.
+
+### Adding motion sensors later
+
+The screen already listens for motion in two ways, so a sensor only has to report it:
+
+1. **Over the network** (ESPHome, Home Assistant, a Shelly motion sensor, an ESP32…): call this address when the sensor sees someone. `sensor` is any name you like, and `state=clear` is optional.
+
+   ```
+   http://<pi-address>:8080/MMM-PhotoArt/api/motion?sensor=hallway
+   ```
+
+   It works as a GET or a POST. In Home Assistant, for example:
+
+   ```yaml
+   rest_command:
+     screen_motion:
+       url: "http://192.168.1.42:8080/MMM-PhotoArt/api/motion?sensor=hallway"
+       method: post
+   ```
+
+   Then call `rest_command.screen_motion` from an automation when the motion sensor turns on. The sensor's device needs to be allowed by `ipWhitelist`, like your phone.
+
+2. **A PIR sensor wired to the Pi**: install a PIR module that sends `USER_PRESENCE`, such as [MMM-PIR-Sensor](https://github.com/Patrick-Remy/MMM-PIR-Sensor), and photo art picks it up. Turn off that module's own screen-off option if you'd rather have photos than a black screen.
+
+Once a sensor reports in, the app shows when it last saw motion.
+
+## 7. Night mode, groceries, birthdays and drive times
+
+These come from the `MMM-HomeExtras` module. The sample config shows it three times, one card each: `show: "birthdays"` (left), `show: "commute"` and `show: "groceries"` (right). A card hides itself when it has nothing to show.
+
+**Night mode** (Screen tab): pick the hours, then what happens at night. **Dim** darkens the whole screen (you choose how much), **Photos** switches to photo art, and **Clock only** shows a dim clock on black that moves slowly so it doesn't burn in. In the morning the screen goes back to what it showed before.
+
+**Groceries** (Lists tab): anyone on the home Wi-Fi can add items. The screen shows what's left to buy, up to `maxItems` (8), then "+3 more".
+
+**Birthdays** (Lists tab): they show on the left two weeks ahead (`birthdayDays`), and on the big calendar with a 🎂. On the day, the screen shows a "Happy birthday" card with confetti and your message. Leave **Show their age** on to show "Sam turns 9".
+
+**Morning drive times** (Screen tab): type your home address and up to three places (work, school…), the hours to show them (for example 6:00 to 9:30) and weekdays or every day. The card shows how many minutes each drive takes and when you'd arrive, and updates every 10 minutes while it's showing.
+
+- Addresses are looked up once, when you save, with OpenStreetMap's free address search. They're saved only on the Pi (`modules/MMM-HomeExtras/data/extras.json`).
+- Without a key, times come from the free OSRM route service: a normal drive time, **without live traffic**.
+- **For live traffic (free):** make a free account at [developer.tomtom.com](https://developer.tomtom.com), copy your API key, and put it in `config.js` as `tomtomKey` on the commute card. The free plan allows 2,500 requests a day, and the screen uses about 25 per place each morning. Times then show "+6 min traffic" and turn yellow or red when traffic is bad.
+
+## 8. Start on boot
 
 ```bash
 sudo npm install -g pm2

@@ -8,9 +8,9 @@ const config = {
 	address: "0.0.0.0",
 	port: 8080,
 	basePath: "/",
-	// Only this Pi and devices on your home Wi-Fi may connect.
-	// TODO: if your router hands out addresses like 10.0.0.x, use "::ffff:10.0.0.0/8" instead.
-	ipWhitelist: ["127.0.0.1", "::ffff:127.0.0.1", "::1", "::ffff:192.168.0.0/16"],
+	// Only this Pi, devices on your home network (any router: 192.168.x.x, 10.x.x.x or 172.16-31.x.x)
+	// and your own Tailscale devices may connect. Nothing from the internet can.
+	ipWhitelist: ["127.0.0.1", "::1", "192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12", "100.64.0.0/10", "fc00::/7", "fe80::/10"],
 	trustedProxies: [],
 	useHttps: false,
 	httpsPrivateKey: "",
@@ -33,6 +33,12 @@ const config = {
 				displaySeconds: false,
 				showDate: true
 			}
+		},
+		{
+			// Birthdays coming up, and a celebration on the day. Add them in the control app's Lists tab.
+			module: "MMM-HomeExtras",
+			position: "top_left",
+			config: { show: "birthdays", birthdayDays: 14 }
 		},
 		{
 			module: "calendar",
@@ -59,6 +65,15 @@ const config = {
 					// You can also list calendars here instead of in the app, for example:
 					// { name: "family", symbol: "calendar", color: "#7aa2f7", maximumEntries: 500, url: "https://calendar.google.com/calendar/ical/.../basic.ics" },
 				]
+			}
+		},
+		{
+			// Morning drive times. Set addresses and hours in the control app (Screen tab).
+			module: "MMM-HomeExtras",
+			position: "top_left",
+			config: {
+				show: "commute",
+				tomtomKey: "" // TODO (optional): free TomTom key for live traffic, see HOME_SETUP.md
 			}
 		},
 		{
@@ -107,6 +122,12 @@ const config = {
 			}
 		},
 		{
+			// The shared grocery list. Add items from the control app's Lists tab.
+			module: "MMM-HomeExtras",
+			position: "top_right",
+			config: { show: "groceries", maxItems: 8 }
+		},
+		{
 			// The big calendar in the middle. view: "weeks" shows the next couple of weeks larger.
 			module: "MMM-CalendarView",
 			position: "middle_center",
@@ -123,7 +144,9 @@ const config = {
 				pin: "", // TODO (optional): a PIN the phone page asks for, e.g. "2468"
 				people: ["Everyone"], // TODO: names to pick from, e.g. ["Everyone", "Mom", "Dad", "Sam"]
 				maxShown: 3,
-				defaultHours: 24
+				defaultHours: 24,
+				pairOnStart: 3, // minutes the "scan to open the app" QR shows after the screen starts (0 = never)
+				appUrl: "" // optional: the app address for the QR, e.g. "https://homepi.tail1234.ts.net/control" (see HOME_SETUP.md)
 			}
 		},
 		{

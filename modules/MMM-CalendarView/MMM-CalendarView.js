@@ -16,6 +16,7 @@ Module.register("MMM-CalendarView", {
 
 	start () {
 		this.events = [];
+		this.extraEvents = {}; // e.g. birthdays from MMM-HomeExtras
 		this.scheduleMidnight();
 		if (this.config.layout === "columns") {
 			document.documentElement.classList.add("home-layout");
@@ -77,9 +78,18 @@ Module.register("MMM-CalendarView", {
 
 	notificationReceived (notification, payload) {
 		if (notification === "CALENDAR_EVENTS" && Array.isArray(payload)) {
-			this.events = payload;
-			this.updateDom(300);
+			this.calendarEvents = payload;
+			this.mergeEvents();
 		}
+		if (notification === "HOME_EXTRA_EVENTS" && Array.isArray(payload?.events)) {
+			this.extraEvents[payload.source || "extra"] = payload.events;
+			this.mergeEvents();
+		}
+	},
+
+	mergeEvents () {
+		this.events = [...(this.calendarEvents || []), ...Object.values(this.extraEvents).flat()];
+		this.updateDom(300);
 	},
 
 	// Move "today" over at midnight.
@@ -266,7 +276,7 @@ Module.register("MMM-CalendarView", {
 			const shown = events.length > limit ? events.slice(0, limit - 1) : events;
 			cell.dataset.total = String(events.length);
 			for (const event of shown) {
-				const color = event.color || this.config.defaultColor;
+				const color = event.color || (event.birthday ? "var(--home-accent-2, #b49cff)" : this.config.defaultColor);
 				const chip = document.createElement("div");
 				chip.className = event.fullDayEvent ? "cv-event all-day" : "cv-event";
 				chip.style.setProperty("--cv-color", color);

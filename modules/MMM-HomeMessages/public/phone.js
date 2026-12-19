@@ -544,7 +544,53 @@
 
 	refreshSpotify();
 
-	showTab(localStorage.getItem("home-tab") || "messages");
+	// ---------- App ----------
+	// A home-screen shortcut can open a tab directly, e.g. ./?tab=lists.
+	const asked = new URLSearchParams(location.search).get("tab");
+	const known = (name) => Boolean(document.querySelector(`section[data-tab="${name}"]`));
+	showTab(known(asked) ? asked : localStorage.getItem("home-tab") || "messages");
+
+	// Works offline and opens instantly when installed (only over https or on the Pi itself).
+	if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+	// Android/desktop Chrome: offer a real Install button.
+	let installPrompt = null;
+	window.addEventListener("beforeinstallprompt", (event) => {
+		event.preventDefault();
+		installPrompt = event;
+		$("install").hidden = false;
+	});
+	$("install").addEventListener("click", async () => {
+		if (!installPrompt) return;
+		installPrompt.prompt();
+		await installPrompt.userChoice;
+		installPrompt = null;
+		$("install").hidden = true;
+	});
+	const ios = (/iphone|ipad|ipod/i).test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+	$("install-android").hidden = ios;
+	$("install-ios").hidden = !ios && (/android/i).test(navigator.userAgent);
+
+	// Share: a QR code of this app's address for the next phone.
+	fetch("pair")
+		.then((r) => r.json())
+		.then((data) => {
+			const here = `${location.origin}/control`;
+			// Prefer the address this phone is using, unless it's the Pi itself.
+			const url = (/^(localhost|127\.)/).test(location.hostname) ? data.urls[0] || here : here;
+			$("pair-url").textContent = url.replace(/^https?:\/\//, "");
+			$("pair-qr").src = `pair.svg?url=${encodeURIComponent(url)}`;
+		})
+		.catch(() => ($("share-card").hidden = true));
+	$("pair-tv").addEventListener("click", async () => {
+		try {
+			await call("POST", "/pair/show", { seconds: 120 });
+			setStatus("pair-status", "It's on the TV for 2 minutes.");
+		} catch (error) {
+			setStatus("pair-status", error.message, true);
+		}
+	});
+
 	refresh();
 	setInterval(refresh, 15 * 1000);
 	document.addEventListener("visibilitychange", () => {

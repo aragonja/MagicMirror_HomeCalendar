@@ -10,6 +10,8 @@ Module.register("MMM-HomeMessages", {
 		maxMessages: 20, // how many are kept
 		defaultHours: 24, // how long a message stays, 0 = until removed
 		showTime: true,
+		appUrl: "", // the app's address to show in QR codes, e.g. "https://mirror.tail1234.ts.net/control" (empty = this Pi's home address)
+		pairOnStart: 3, // minutes to show "scan to open the app" when the screen starts, 0 = never
 		theme: true // use the look picked in the control app (colors, background, font); false keeps MagicMirror's own
 	},
 
@@ -22,7 +24,8 @@ Module.register("MMM-HomeMessages", {
 			pin: this.config.pin,
 			people: this.config.people,
 			maxMessages: this.config.maxMessages,
-			defaultHours: this.config.defaultHours
+			defaultHours: this.config.defaultHours,
+			appUrl: this.config.appUrl
 		});
 	},
 
@@ -31,6 +34,10 @@ Module.register("MMM-HomeMessages", {
 	},
 
 	socketNotificationReceived (notification, payload) {
+		if (notification === "HM_PAIR") {
+			this.showPair(payload.url, payload.seconds);
+			return;
+		}
 		if (notification === "HM_RELOAD") {
 			window.location.reload();
 			return;
@@ -108,6 +115,48 @@ Module.register("MMM-HomeMessages", {
 				if (cal.config.broadcastEvents) cal.broadcastEvents();
 			}
 		}
+	},
+
+	notificationReceived (notification) {
+		if (notification === "DOM_OBJECTS_CREATED" && this.config.pairOnStart > 0) {
+			// Give the Pi a moment to know its address, then show the code.
+			setTimeout(() => {
+				fetch(`/${this.name}/pair`)
+					.then((r) => r.json())
+					.then((data) => data.urls[0] && this.showPair(data.urls[0], this.config.pairOnStart * 60))
+					.catch(() => {});
+			}, 3000);
+		}
+	},
+
+	/**
+	 * Show a "scan to open the app" card in the corner for a while.
+	 * @param {string} url The app's address.
+	 * @param {number} seconds How long to show it.
+	 */
+	showPair (url, seconds) {
+		if (!url) return;
+		document.getElementById("home-pair")?.remove();
+		clearTimeout(this.pairTimer);
+		const card = document.createElement("div");
+		card.id = "home-pair";
+		const img = document.createElement("img");
+		img.src = `/${this.name}/pair.svg?url=${encodeURIComponent(url)}`;
+		img.alt = "";
+		const text = document.createElement("div");
+		const title = document.createElement("b");
+		title.textContent = "Control this screen";
+		const hint = document.createElement("span");
+		hint.textContent = "Scan with your phone's camera, then add it to your home screen.";
+		const link = document.createElement("small");
+		link.textContent = url.replace(/^https?:\/\//, "");
+		text.append(title, hint, link);
+		card.append(img, text);
+		document.body.appendChild(card);
+		this.pairTimer = setTimeout(() => {
+			card.classList.add("leaving");
+			setTimeout(() => card.remove(), 800);
+		}, seconds * 1000);
 	},
 
 	/**

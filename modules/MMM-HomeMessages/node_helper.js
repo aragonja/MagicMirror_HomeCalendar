@@ -1,11 +1,13 @@
 const path = require("node:path");
 const crypto = require("node:crypto");
+const os = require("node:os");
 const express = require("express");
 const Log = require("logger");
 const NodeHelper = require("node_helper");
 const MessageStore = require("./messagestore");
 const CalendarStore = require("./calendarstore");
 const ThemeStore = require("./themestore");
+const qrcode = require("./vendor/qrcode");
 
 /**
  * Hosts the phone page and its small API:
@@ -21,13 +23,15 @@ const ThemeStore = require("./themestore");
  *   POST   /MMM-HomeMessages/api/backgrounds   a JPEG, PNG or WebP picture as the body; becomes the background
  *   DELETE /MMM-HomeMessages/api/backgrounds/:name
  *   POST   /MMM-HomeMessages/api/reload    reloads the screen
+ *   POST   /MMM-HomeMessages/api/pair/show { seconds } shows the "scan to open the app" code on the screen
  * Background pictures are served from /MMM-HomeMessages/backgrounds/.
+ * GET /MMM-HomeMessages/pair and /MMM-HomeMessages/pair.svg give the app's address and its QR code.
  * /control redirects to the control app.
  * Only devices allowed by `ipWhitelist` in config.js can reach these.
  */
 module.exports = NodeHelper.create({
 	start () {
-		this.config = { pin: "", people: [], maxMessages: 20, defaultHours: 24 };
+		this.config = { pin: "", people: [], maxMessages: 20, defaultHours: 24, appUrl: "" };
 		this.store = new MessageStore(path.join(this.path, "data", "messages.json"), this.config);
 		this.calendars = new CalendarStore(path.join(this.path, "data", "calendars.json"));
 		this.theme = new ThemeStore(path.join(this.path, "data", "theme.json"), path.join(this.path, "data", "backgrounds"));
@@ -57,6 +61,40 @@ module.exports = NodeHelper.create({
 
 	broadcast () {
 		this.sendSocketNotification("HM_STATE", { messages: this.store.list(), mode: this.store.mode, calendars: this.calendars.calendars, theme: this.theme.theme });
+	},
+
+	/**
+	 * Addresses phones can open the app at: appUrl from config.js first
+	 * (e.g. a Tailscale https address), then this Pi's addresses on the home network.
+	 * @returns {string[]} URLs.
+	 */
+	appUrls () {
+		const port = global.config?.port || 8080;
+		const urls = [];
+		if (this.config.appUrl) urls.push(String(this.config.appUrl).replace(/\/+$/, ""));
+		for (const list of Object.values(os.networkInterfaces())) {
+			for (const net of list || []) {
+				if (net.family !== "IPv4" || net.internal) continue;
+				// Tailscale (100.64.0.0/10) last: it only works on phones with Tailscale on.
+				const tailscale = (/^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./).test(net.address);
+				const url = `http://${net.address}:${port}/control`;
+				if (tailscale) urls.push(url);
+				else urls.splice(this.config.appUrl ? 1 : 0, 0, url);
+			}
+		}
+		return [...new Set(urls)];
+	},
+
+	/**
+	 * A QR code for a URL, as SVG.
+	 * @param {string} url What the code opens.
+	 * @returns {string} SVG markup.
+	 */
+	qrSvg (url) {
+		const code = qrcode(0, "M");
+		code.addData(url);
+		code.make();
+		return code.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
 	},
 
 	/**
@@ -170,6 +208,12 @@ module.exports = NodeHelper.create({
 			res.status(204).end();
 		});
 
+		router.post("/pair/show", (req, res) => {
+			const seconds = Math.min(600, Math.max(10, Number(req.body?.seconds) || 120));
+			this.sendSocketNotification("HM_PAIR", { url: this.appUrls()[0] || "", seconds });
+			res.status(204).end();
+		});
+
 		router.post("/reload", (req, res) => {
 			this.sendSocketNotification("HM_RELOAD", {});
 			res.status(204).end();
@@ -177,6 +221,15 @@ module.exports = NodeHelper.create({
 
 		this.expressApp.use(`/${this.name}/api`, router);
 		this.expressApp.use(`/${this.name}/backgrounds`, express.static(this.theme.photoDir, { maxAge: "7d" }));
-		this.expressApp.get("/control", (req, res) => res.redirect(`/${this.name}/`));
+		this.expressApp.get("/control", (req, res) => {
+			const query = req.originalUrl.indexOf("?");
+			res.redirect(`/${this.name}/${query === -1 ? "" : req.originalUrl.slice(query)}`);
+		});
+		this.expressApp.get(`/${this.name}/pair`, (req, res) => res.json({ urls: this.appUrls() }));
+		this.expressApp.get(`/${this.name}/pair.svg`, (req, res) => {
+			const url = String(req.query.url || this.appUrls()[0] || "");
+			if (!(/^https?:\/\/[^\s]{1,200}$/).test(url)) return res.status(400).end();
+			res.type("image/svg+xml").set("Cache-Control", "no-store").send(this.qrSvg(url));
+		});
 	}
 });

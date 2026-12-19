@@ -1,0 +1,312 @@
+/* Cards for commute, groceries and birthdays, plus the night mode cover. */
+.home-extras {
+  --hx-accent: var(--home-accent, #6ee7f9);
+  --hx-accent-2: var(--home-accent-2, #b49cff);
+
+  text-align: left;
+}
+
+/* ---------- Commute ---------- */
+.home-extras .hx-trip {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0;
+  border-top: 1px solid rgb(255 255 255 / 7%);
+}
+
+.home-extras .hx-trip:nth-child(2) {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.home-extras .hx-trip-name {
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.home-extras .hx-trip-sub {
+  color: rgb(255 255 255 / 50%);
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+.home-extras .hx-trip-time {
+  flex-shrink: 0;
+  color: rgb(255 255 255 / 60%);
+  font-size: 0.75rem;
+  line-height: 1.1;
+  text-align: right;
+}
+
+.home-extras .hx-trip-time b {
+  color: var(--hx-accent);
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+.home-extras .hx-trip.busy .hx-trip-time b {
+  color: #fbbf24;
+}
+
+.home-extras .hx-trip.slow .hx-trip-time b {
+  color: #fb7185;
+}
+
+.home-extras .hx-trip-time small {
+  display: block;
+  color: rgb(255 255 255 / 45%);
+  font-family: var(--home-mono, "Roboto Condensed"), monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---------- Groceries ---------- */
+.home-extras .hx-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-extras .hx-list li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-extras .hx-list li::before {
+  flex-shrink: 0;
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 1.5px solid var(--hx-accent);
+  border-radius: 0.18rem;
+  content: "";
+}
+
+.home-extras .hx-list li.hx-more {
+  color: rgb(255 255 255 / 45%);
+}
+
+.home-extras .hx-list li.hx-more::before {
+  border-color: transparent;
+}
+
+/* ---------- Birthdays ---------- */
+.home-extras .hx-bday {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: space-between;
+  padding: 0.3rem 0;
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.home-extras .hx-bday::before {
+  content: "🎂";
+}
+
+.home-extras .hx-bday span:first-of-type {
+  flex: 1;
+}
+
+.home-extras .hx-when {
+  color: var(--hx-accent-2);
+  font-family: var(--home-mono, "Roboto Condensed"), monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.home-extras .hx-party {
+  position: relative;
+  margin-bottom: 0.9rem;
+  padding: 1.1rem 1.1rem 1.2rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--hx-accent-2) 60%, transparent);
+  border-radius: 1.1rem;
+  background: radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--hx-accent-2) 30%, transparent), transparent 70%), radial-gradient(80% 100% at 0% 100%, color-mix(in srgb, var(--hx-accent) 22%, transparent), transparent 70%);
+  box-shadow: 0 0 2.4rem color-mix(in srgb, var(--hx-accent-2) 30%, transparent);
+}
+
+.home-extras .hx-party:last-child {
+  margin-bottom: 0;
+}
+
+.home-extras .hx-cake {
+  font-size: 2.2rem;
+  line-height: 1;
+  animation: hx-bob 3s ease-in-out infinite;
+}
+
+.home-extras .hx-party-title {
+  margin-top: 0.4rem;
+  color: #fff;
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.home-extras .hx-party-text {
+  margin-top: 0.35rem;
+  color: rgb(255 255 255 / 80%);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.home-extras .hx-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.home-extras .hx-confetti i {
+  position: absolute;
+  top: -10%;
+  width: 0.35rem;
+  height: 0.6rem;
+  border-radius: 0.1rem;
+  background: var(--hx-accent);
+  opacity: 0.8;
+  animation: hx-fall 6s linear infinite;
+}
+
+.home-extras .hx-confetti i:nth-child(odd) {
+  background: var(--hx-accent-2);
+}
+
+.home-extras .hx-confetti i:nth-child(3n) {
+  background: #fde68a;
+}
+
+.home-extras .hx-confetti i:nth-child(1) {
+  left: 6%;
+  animation-delay: -0.4s;
+}
+.home-extras .hx-confetti i:nth-child(2) {
+  left: 14%;
+  animation-delay: -3.1s;
+  animation-duration: 7s;
+}
+.home-extras .hx-confetti i:nth-child(3) {
+  left: 22%;
+  animation-delay: -1.6s;
+}
+.home-extras .hx-confetti i:nth-child(4) {
+  left: 31%;
+  animation-delay: -4.8s;
+  animation-duration: 5s;
+}
+.home-extras .hx-confetti i:nth-child(5) {
+  left: 39%;
+  animation-delay: -2.2s;
+}
+.home-extras .hx-confetti i:nth-child(6) {
+  left: 47%;
+  animation-delay: -5.5s;
+  animation-duration: 8s;
+}
+.home-extras .hx-confetti i:nth-child(7) {
+  left: 55%;
+  animation-delay: -0.9s;
+}
+.home-extras .hx-confetti i:nth-child(8) {
+  left: 63%;
+  animation-delay: -3.7s;
+  animation-duration: 6.5s;
+}
+.home-extras .hx-confetti i:nth-child(9) {
+  left: 70%;
+  animation-delay: -2.9s;
+}
+.home-extras .hx-confetti i:nth-child(10) {
+  left: 77%;
+  animation-delay: -5.1s;
+  animation-duration: 5.5s;
+}
+.home-extras .hx-confetti i:nth-child(11) {
+  left: 84%;
+  animation-delay: -1.2s;
+}
+.home-extras .hx-confetti i:nth-child(12) {
+  left: 90%;
+  animation-delay: -4.2s;
+  animation-duration: 7.5s;
+}
+.home-extras .hx-confetti i:nth-child(13) {
+  left: 95%;
+  animation-delay: -0.2s;
+}
+.home-extras .hx-confetti i:nth-child(14) {
+  left: 2%;
+  animation-delay: -2.6s;
+  animation-duration: 6.8s;
+}
+
+@keyframes hx-fall {
+  to {
+    top: 110%;
+    transform: rotate(540deg) translateX(1.5rem);
+  }
+}
+
+@keyframes hx-bob {
+  50% {
+    transform: translateY(-0.2rem) rotate(-6deg);
+  }
+}
+
+/* ---------- Night mode ---------- */
+#home-night {
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  background: rgb(0 0 0 / var(--night-dim, 0.7));
+  pointer-events: none;
+  transition: background 2s;
+}
+
+#home-night.sleep {
+  display: grid;
+  place-items: center;
+  background: #000;
+}
+
+#home-night .hn-clock {
+  color: rgb(255 255 255 / 22%);
+  font-family: var(--home-font, "Roboto Condensed"), sans-serif;
+  font-size: 18vmin;
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  animation: hn-drift 120s ease-in-out infinite alternate;
+}
+
+/* Move the sleep clock slowly so it doesn't burn into the screen. */
+@keyframes hn-drift {
+  0% {
+    transform: translate(-12vw, -14vh);
+  }
+
+  50% {
+    transform: translate(10vw, 8vh);
+  }
+
+  100% {
+    transform: translate(-6vw, 16vh);
+  }
+}

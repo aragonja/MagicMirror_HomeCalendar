@@ -60,3 +60,67 @@
     box-shadow: 0 0 0 rgb(246 193 119 / 0%);
   }
 }
+
+/* "Scan to open the app" card in the corner. */
+#home-pair {
+  position: fixed;
+  z-index: 9000;
+  right: 2.2vw;
+  bottom: 3vh;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  max-width: 26rem;
+  padding: 0.9rem 1.1rem 0.9rem 0.9rem;
+  border: 1px solid var(--home-line, rgb(255 255 255 / 12%));
+  border-radius: 1.2rem;
+  background: rgb(10 12 16 / 85%);
+  box-shadow: 0 1.2rem 3rem rgb(0 0 0 / 45%);
+  backdrop-filter: blur(20px);
+  text-align: left;
+  animation: hm-pair-in 0.8s ease-out;
+  transition: opacity 0.8s;
+}
+
+#home-pair.leaving {
+  opacity: 0;
+}
+
+#home-pair img {
+  flex-shrink: 0;
+  width: 7.5rem;
+  height: 7.5rem;
+  padding: 0.35rem;
+  border-radius: 0.6rem;
+  background: #fff;
+}
+
+#home-pair b {
+  display: block;
+  color: #fff;
+  font-size: 1rem;
+}
+
+#home-pair span {
+  display: block;
+  margin-top: 0.25rem;
+  color: rgb(255 255 255 / 70%);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+#home-pair small {
+  display: block;
+  margin-top: 0.45rem;
+  color: var(--home-accent, #6ee7f9);
+  font-family: var(--home-mono, monospace), monospace;
+  font-size: 0.6rem;
+  word-break: break-all;
+}
+
+@keyframes hm-pair-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}

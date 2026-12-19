@@ -4,6 +4,7 @@ const express = require("express");
 const Log = require("logger");
 const NodeHelper = require("node_helper");
 const ICloudAlbum = require("./icloud");
+const Rules = require("./rules");
 
 const IMAGE = /\.(jpe?g|png|webp|gif|avif)$/i;
 const SYNC_MINUTES = 30;
@@ -17,6 +18,12 @@ const SYNC_MINUTES = 30;
  *   POST   /MMM-PhotoArt/api/albums        { link }
  *   DELETE /MMM-PhotoArt/api/albums/:token
  *   POST   /MMM-PhotoArt/api/sync          check all albums for new photos now
+ * When photos come on by themselves:
+ *   GET    /MMM-PhotoArt/api/rules         schedules, idle and wake settings, motion status
+ *   PUT    /MMM-PhotoArt/api/rules         { schedules: [{ days, from, to }], idle: { enabled, minutes }, wake: { enabled, minutes } }
+ * For motion sensors (ESPHome, Home Assistant, Shelly, a PIR on the Pi…):
+ *   POST or GET /MMM-PhotoArt/api/motion   ?sensor=hallway&state=motion|clear
+ * A PIR module that sends USER_PRESENCE on the screen works too.
  */
 module.exports = NodeHelper.create({
 	start () {
@@ -24,6 +31,10 @@ module.exports = NodeHelper.create({
 		this.icloudDir = path.join(this.path, "data", "icloud");
 		this.albumsFile = path.join(this.path, "data", "albums.json");
 		this.albums = this.loadAlbums();
+		this.rulesFile = path.join(this.path, "data", "rules.json");
+		this.rules = this.loadRules();
+		this.motion = { lastMotion: 0, sensorSeen: false, sensor: "" };
+		this.status = { active: false, reason: "" };
 		this.serveStatic = express.static(this.photoDir, { dotfiles: "ignore" });
 		this.expressApp.use(`/${this.name}/photos`, (req, res, next) => this.serveStatic(req, res, next));
 		this.expressApp.use(`/${this.name}/icloud`, express.static(this.icloudDir, { dotfiles: "ignore" }));
@@ -34,6 +45,35 @@ module.exports = NodeHelper.create({
 
 	stop () {
 		clearInterval(this.timer);
+	},
+
+	loadRules () {
+		try {
+			return Rules.clean(JSON.parse(fs.readFileSync(this.rulesFile, "utf8")));
+		} catch {
+			return Rules.clean({});
+		}
+	},
+
+	saveRules () {
+		fs.mkdirSync(path.dirname(this.rulesFile), { recursive: true });
+		fs.writeFileSync(this.rulesFile, JSON.stringify(this.rules, null, 2));
+	},
+
+	sendRules () {
+		this.sendSocketNotification("PA_RULES", { rules: this.rules, motion: this.motion });
+	},
+
+	/**
+	 * A motion sensor (or USER_PRESENCE on the screen) reported in.
+	 * @param {string} state "motion" or "clear".
+	 * @param {string} sensor Which sensor, for the app.
+	 */
+	motionSeen (state, sensor) {
+		this.motion.sensorSeen = true;
+		this.motion.sensor = String(sensor || this.motion.sensor || "").slice(0, 40);
+		if (state !== "clear") this.motion.lastMotion = Date.now();
+		this.sendRules();
 	},
 
 	loadAlbums () {
@@ -78,7 +118,16 @@ module.exports = NodeHelper.create({
 	},
 
 	socketNotificationReceived (notification, payload) {
+		if (notification === "PA_STATUS") {
+			this.status = { active: Boolean(payload?.active), reason: String(payload?.reason || "") };
+			return;
+		}
+		if (notification === "PA_PRESENCE") {
+			this.motionSeen(payload?.present ? "motion" : "clear", payload?.sensor || "screen sensor");
+			return;
+		}
 		if (notification !== "PA_SCAN") return;
+		this.sendRules();
 		if (payload?.photoDir) {
 			this.photoDir = path.isAbsolute(payload.photoDir) ? payload.photoDir : path.join(global.root_path, payload.photoDir);
 			this.serveStatic = express.static(this.photoDir, { dotfiles: "ignore" });
@@ -153,6 +202,22 @@ module.exports = NodeHelper.create({
 			this.sendPhotos();
 			res.status(204).end();
 		});
+
+		const rulesState = () => ({ rules: this.rules, motion: this.motion, status: this.status, configSchedule: this.configSchedule || [] });
+		router.get("/rules", (req, res) => res.json(rulesState()));
+		router.put("/rules", (req, res) => {
+			this.rules = Rules.clean({ ...this.rules, ...req.body });
+			this.saveRules();
+			this.sendRules();
+			res.json(rulesState());
+		});
+		const motion = (req, res) => {
+			const state = String(req.query.state || req.body?.state || "motion").toLowerCase();
+			this.motionSeen(["clear", "off", "false", "0", "idle"].includes(state) ? "clear" : "motion", req.query.sensor || req.body?.sensor);
+			res.json({ ok: true });
+		};
+		router.post("/motion", motion);
+		router.get("/motion", motion);
 
 		router.post("/sync", async (req, res) => {
 			await this.syncAll();

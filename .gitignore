@@ -87,8 +87,10 @@ tests/**/.tmp/
 !/modules/MMM-PhotoArt
 !/modules/MMM-CalendarView
 !/modules/MMM-NowPlaying
+!/modules/MMM-HomeExtras
 /modules/MMM-NowPlaying/data/
 /modules/MMM-HomeMessages/data/
 /modules/MMM-PhotoArt/data/
 /modules/MMM-PhotoArt/photos/*
 !/modules/MMM-PhotoArt/photos/.gitkeep
+/modules/MMM-HomeExtras/data/
