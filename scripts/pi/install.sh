@@ -206,6 +206,22 @@ if command -v raspi-config >/dev/null 2>&1; then
 	sudo raspi-config nonint do_blanking 1 || true
 fi
 
+# Pis with 1 GB of memory or less (like the Pi 3) run the screen far better on the older X11 desktop
+MEM_KB="$(awk '/MemTotal/ {print $2}' /proc/meminfo)"
+if [ "${MEM_KB:-0}" -lt 1500000 ] && command -v raspi-config >/dev/null 2>&1; then
+	step "This Pi has $((MEM_KB / 1024)) MB of memory: switching the desktop to X11, which is lighter"
+	sudo raspi-config nonint do_wayland W1 ||
+		note "Couldn't switch it. Do it by hand: sudo raspi-config > Advanced Options > Wayland > X11, then reboot."
+	note "The screen also turns on its light mode by itself (no blur, no photo zoom)."
+fi
+if command -v vcgencmd >/dev/null 2>&1; then
+	THROTTLED="$(vcgencmd get_throttled 2>/dev/null | cut -d= -f2)"
+	if [ -n "$THROTTLED" ] && [ $((THROTTLED & 0x50005)) -ne 0 ]; then
+		note "Warning: this Pi isn't getting enough power (undervoltage). Use the official Raspberry Pi power supply,"
+		note "or the screen can freeze or restart."
+	fi
+fi
+
 # --- 4. Tailscale (optional) -----------------------------------------------------------------
 if [ "$TAILSCALE" -eq 1 ]; then
 	step "Setting up Tailscale"

@@ -4,6 +4,7 @@
 DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 LOG="$HOME/.home-screen.log"
 LOCK="${XDG_RUNTIME_DIR:-/tmp}/home-screen.lock"
+FLAGS="$HOME/.home-screen-electron-flags"
 
 # Only one copy at a time
 exec 9>"$LOCK"
@@ -38,8 +39,17 @@ while true; do
 	# Keep the log from growing forever
 	if [ -f "$LOG" ] && [ "$(stat -c %s "$LOG")" -gt 5000000 ]; then mv -f "$LOG" "$LOG.old"; fi
 	echo "--- $(date) starting ($target)" >>"$LOG"
-	node --run "$target" >>"$LOG" 2>&1
-	echo "--- $(date) stopped with code $?, starting again in 5 seconds" >>"$LOG"
+	# Extra Electron switches, one line, e.g. "--disable-gpu" (written below if the graphics chip fails)
+	extra=()
+	[ -f "$FLAGS" ] && read -r -a extra <"$FLAGS"
+	node --run "$target" -- "${extra[@]}" >>"$LOG" 2>&1
+	code=$?
+	echo "--- $(date) stopped with code $code, starting again in 5 seconds" >>"$LOG"
+	# Older Pis (like the Pi 3) can't always use the graphics chip; draw without it from now on
+	if tail -n 60 "$LOG" | grep -q "GPU process isn't usable" && ! grep -q -- "--disable-gpu" "$FLAGS" 2>/dev/null; then
+		echo "--disable-gpu" >"$FLAGS"
+		echo "--- graphics chip failed; using --disable-gpu from now on (delete $FLAGS to undo)" >>"$LOG"
+	fi
 	[ -f "$HOME/.home-screen-stop" ] && { rm -f "$HOME/.home-screen-stop"; exit 0; }
 	sleep 5
 done

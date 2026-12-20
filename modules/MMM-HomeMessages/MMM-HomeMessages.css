@@ -124,3 +124,18 @@
     transform: translateY(1rem);
   }
 }
+
+/* ---------- Light mode for small computers like the Raspberry Pi 3 ----------
+ * Blur behind panels and slow photo zooms are the heaviest things on screen, so they're turned off.
+ */
+html.home-lite.home-theme .region.top.left .module,
+html.home-lite.home-theme .region.top.right .module,
+html.home-lite .calendar-view .cv-panel,
+html.home-lite .home-messages .hm-card,
+html.home-lite #home-pair {
+  backdrop-filter: none;
+}
+
+html.home-lite .photo-art.drift .pa-layer.shown {
+  animation: none;
+}

@@ -12,7 +12,8 @@ Module.register("MMM-HomeMessages", {
 		showTime: true,
 		appUrl: "", // the app's address to show in QR codes, e.g. "https://mirror.tail1234.ts.net/control" (empty = this Pi's home address)
 		pairOnStart: 3, // minutes to show "scan to open the app" when the screen starts, 0 = never
-		theme: true // use the look picked in the control app (colors, background, font); false keeps MagicMirror's own
+		theme: true, // use the look picked in the control app (colors, background, font); false keeps MagicMirror's own
+		lite: "auto" // turn off blur and photo zoom: true, false, or "auto" (on for computers with 1 GB of memory or less, like a Pi 3)
 	},
 
 	start () {
@@ -20,6 +21,8 @@ Module.register("MMM-HomeMessages", {
 		this.mode = "calendar";
 		this.seen = new Set();
 		if (this.config.theme) document.documentElement.classList.add("home-theme");
+		const small = typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 1;
+		if (this.config.lite === true || (this.config.lite === "auto" && small)) document.documentElement.classList.add("home-lite");
 		this.sendSocketNotification("HM_CONFIG", {
 			pin: this.config.pin,
 			people: this.config.people,

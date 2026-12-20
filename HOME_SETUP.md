@@ -14,7 +14,7 @@ The added modules live in `modules/MMM-CalendarView`, `MMM-HomeMessages` (the ap
 
 ## 1. Set up the Raspberry Pi
 
-Use a Raspberry Pi 4 or 5 with a 64-bit desktop system: **Ubuntu Desktop** or **Raspberry Pi OS (with desktop)**. Connect it to the TV or monitor and to your home Wi-Fi, then open a **Terminal** on the Pi and paste this one line:
+Use a Raspberry Pi 4 or 5 (a Pi 3 works too, more slowly) with a 64-bit desktop system: **Ubuntu Desktop** or **Raspberry Pi OS (with desktop)**. Connect it to the TV or monitor and to your home Wi-Fi, then open a **Terminal** on the Pi and paste this one line:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/aragonja/MagicMirror_HomeCalendar/master/scripts/pi/install.sh | bash
@@ -35,6 +35,10 @@ To also set up the phone app for use away from home, add `--tailscale` (see "Use
 ```bash
 curl -fsSL https://raw.githubusercontent.com/aragonja/MagicMirror_HomeCalendar/master/scripts/pi/install.sh | bash -s -- --tailscale
 ```
+
+### Raspberry Pi 3 and other small Pis
+
+On a Pi with 1 GB of memory or less, the installer switches the desktop to X11, which is lighter, and the screen turns on a light mode by itself (no blur behind panels, no slow photo zoom). If the Pi's graphics chip fails, the screen notices and draws without it from then on. Use the official Raspberry Pi power supply: an "Undervoltage detected" message means the Pi isn't getting enough power, and it will freeze or restart.
 
 ### Everyday commands
 
@@ -125,16 +129,17 @@ Calendars added in the app are saved in `modules/MMM-HomeMessages/data/calendars
 
 In `config.js`, under `MMM-HomeMessages`:
 
-| Option         | What it does                                                           | Default |
-| -------------- | ---------------------------------------------------------------------- | ------- |
-| `pin`          | A PIN the app asks for once. Empty = no PIN                            | `""`    |
-| `people`       | Names offered in the "For" box                                         | `[]`    |
-| `maxShown`     | Messages on screen at once                                             | `3`     |
-| `maxMessages`  | Messages kept                                                          | `20`    |
-| `defaultHours` | How long a message stays when not chosen                               | `24`    |
-| `theme`        | Use the look from the Look tab. `false` keeps MagicMirror's plain look | `true`  |
-| `pairOnStart`  | Minutes the "control this screen" QR code shows at start. `0` = never  | `3`     |
-| `appUrl`       | The address in the QR code. Empty = the Pi's home Wi-Fi address        | `""`    |
+| Option         | What it does                                                                              | Default  |
+| -------------- | ----------------------------------------------------------------------------------------- | -------- |
+| `pin`          | A PIN the app asks for once. Empty = no PIN                                               | `""`     |
+| `people`       | Names offered in the "For" box                                                            | `[]`     |
+| `maxShown`     | Messages on screen at once                                                                | `3`      |
+| `maxMessages`  | Messages kept                                                                             | `20`     |
+| `defaultHours` | How long a message stays when not chosen                                                  | `24`     |
+| `theme`        | Use the look from the Look tab. `false` keeps MagicMirror's plain look                    | `true`   |
+| `pairOnStart`  | Minutes the "control this screen" QR code shows at start. `0` = never                     | `3`      |
+| `appUrl`       | The address in the QR code. Empty = the Pi's home Wi-Fi address                           | `""`     |
+| `lite`         | Turn off blur and photo zoom: `true`, `false`, or `"auto"` (on for Pis with 1 GB or less) | `"auto"` |
 
 Only devices allowed by `ipWhitelist` in `config.js` can open the app. The sample allows every home network (`192.168.x.x`, `10.x.x.x` and `172.16–31.x.x`, whatever your router uses) plus your Tailscale devices, and nothing from the internet. `address` must be `"0.0.0.0"` so phones can reach the Pi at all.
 
