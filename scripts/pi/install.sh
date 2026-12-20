@@ -88,15 +88,41 @@ else
 fi
 
 # --- 2. The app ------------------------------------------------------------------------------
+# An older MagicMirror from somewhere else (e.g. the original project) gets moved aside, not updated
+if [ -e "$DIR" ]; then
+	origin="$(git -C "$DIR" remote get-url origin 2>/dev/null || true)"
+	case "$(printf '%s' "$origin" | tr '[:upper:]' '[:lower:]')" in
+		*magicmirror_homecalendar*) ours=1 ;;
+		*) ours=0 ;;
+	esac
+	if [ "$ours" -eq 0 ]; then
+		OLD="$DIR-old-$(date +%Y%m%d-%H%M)"
+		step "Moving the MagicMirror that was already in $DIR to $OLD"
+		note "It came from ${origin:-an unknown place}, not this project. Nothing in it is deleted."
+		if command -v pm2 >/dev/null 2>&1 && [ -n "$(pm2 jlist 2>/dev/null | grep -o '"name"' || true)" ]; then
+			note "Stopping the old copy's pm2 auto start, so the two don't both start:"
+			# shellcheck disable=SC2016 # JavaScript, not shell
+			pm2 jlist 2>/dev/null | node -e '
+				let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
+					for (const p of JSON.parse(s || "[]")) {
+						const where = `${p.pm2_env?.pm_cwd || ""} ${p.pm2_env?.pm_exec_path || ""}`;
+						if (/magicmirror|mm\.sh/i.test(`${p.name} ${where}`)) console.log(p.name);
+					}
+				});' | while read -r name; do
+				note "  pm2 delete $name"
+				pm2 delete "$name" >/dev/null || true
+			done
+			pm2 save --force >/dev/null 2>&1 || true
+		fi
+		mv "$DIR" "$OLD"
+	fi
+fi
+
 if [ -d "$DIR/.git" ]; then
 	step "Updating the app in $DIR"
 	git -C "$DIR" checkout -- package-lock.json 2>/dev/null || true # npm rewrites it; take GitHub's
 	git -C "$DIR" pull --ff-only
 else
-	if [ -e "$DIR" ]; then
-		echo "$DIR already exists and isn't this app. Move it aside, or use --dir to pick another folder." >&2
-		exit 1
-	fi
 	step "Downloading the app to $DIR"
 	git clone --branch "$BRANCH" "$REPO" "$DIR"
 fi
