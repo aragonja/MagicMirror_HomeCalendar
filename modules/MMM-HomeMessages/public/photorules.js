@@ -37,6 +37,9 @@
 	};
 
 	const scheduleRow = (s, i) => {
+		// Each save brings back fresh rules from the Pi, so always change the current copy,
+		// not the one this row was drawn from (that lost every change after the first).
+		const current = () => rules.schedules[i];
 		const row = document.createElement("div");
 		row.className = "pr-row";
 		const days = document.createElement("div");
@@ -46,9 +49,10 @@
 			b.setAttribute("aria-label", DAY_NAMES[d]);
 			b.setAttribute("aria-pressed", String(s.days.includes(d)));
 			b.addEventListener("click", () => {
-				const on = s.days.includes(d);
-				if (on && s.days.length === 1) return; // keep at least one day
-				s.days = on ? s.days.filter((x) => x !== d) : [...s.days, d].sort();
+				const sched = current();
+				const on = sched.days.includes(d);
+				if (on && sched.days.length === 1) return; // keep at least one day
+				sched.days = on ? sched.days.filter((x) => x !== d) : [...sched.days, d].sort();
 				b.classList.toggle("on", !on);
 				b.setAttribute("aria-pressed", String(!on));
 				save();
@@ -61,8 +65,8 @@
 		const to = TimePick.make(s.to, "Until");
 		for (const input of [from, to]) {
 			input.addEventListener("change", () => {
-				s.from = from.value;
-				s.to = to.value;
+				current().from = from.value;
+				current().to = to.value;
 				save();
 			});
 		}
