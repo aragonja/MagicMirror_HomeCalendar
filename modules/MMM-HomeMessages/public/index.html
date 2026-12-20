@@ -390,6 +390,25 @@
                 <button type="button" id="pair-tv" class="small ghost">Show the code on the TV</button>
               </div>
             </div>
+            <label>Show the small code on the TV</label>
+            <div class="inline-select">
+              <span>every</span>
+              <select id="qr-every" aria-label="How often the code shows on the TV">
+                <option value="0">never</option>
+                <option value="15">15 minutes</option>
+                <option value="30">30 minutes</option>
+                <option value="60">1 hour</option>
+                <option value="120">2 hours</option>
+                <option value="240">4 hours</option>
+              </select>
+              <span>for</span>
+              <select id="qr-for" aria-label="How long the code stays">
+                <option value="10">10 seconds</option>
+                <option value="20">20 seconds</option>
+                <option value="30">30 seconds</option>
+                <option value="60">1 minute</option>
+              </select>
+            </div>
             <p class="status" id="pair-status" role="status"></p>
           </div>
         </section>

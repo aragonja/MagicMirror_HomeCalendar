@@ -152,7 +152,7 @@ const config = {
 				people: ["Everyone"], // Optional: names to pick from, e.g. ["Everyone", "Mom", "Dad", "Sam"]
 				maxShown: 3,
 				defaultHours: 24,
-				pairOnStart: 3, // minutes the "scan to open the app" QR shows after the screen starts (0 = never)
+				pairOnStart: 3, // minutes the "scan to control" QR shows after the screen starts (0 = never); how often it comes back is set in the app's Screen tab
 				appUrl: "" // Optional: the app address for the QR, e.g. "https://homepi.tail1234.ts.net/control" (see HOME_SETUP.md)
 			}
 		},

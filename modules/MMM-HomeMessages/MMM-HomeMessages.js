@@ -12,6 +12,7 @@ Module.register("MMM-HomeMessages", {
 		showTime: true,
 		appUrl: "", // the app's address to show in QR codes, e.g. "https://mirror.tail1234.ts.net/control" (empty = this Pi's home address)
 		pairOnStart: 3, // minutes to show "scan to open the app" when the screen starts, 0 = never
+		// How often the small code comes back after that is set in the control app (Screen tab).
 		theme: true, // use the look picked in the control app (colors, background, font); false keeps MagicMirror's own
 		lite: "auto" // turn off blur and photo zoom: true, false, or "auto" (on for computers with 1 GB of memory or less, like a Pi 3)
 	},
@@ -20,6 +21,8 @@ Module.register("MMM-HomeMessages", {
 		this.messages = [];
 		this.mode = "calendar";
 		this.seen = new Set();
+		this.qr = { every: 30, for: 20 };
+		this.pairShownAt = Date.now();
 		if (this.config.theme) document.documentElement.classList.add("home-theme");
 		const small = typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 1;
 		if (this.config.lite === true || (this.config.lite === "auto" && small)) document.documentElement.classList.add("home-lite");
@@ -48,6 +51,7 @@ Module.register("MMM-HomeMessages", {
 		if (notification !== "HM_STATE") return;
 		this.messages = payload.messages || [];
 		this.syncCalendars(payload.calendars || []);
+		if (payload.theme) this.qr = { every: payload.theme.qrEvery, for: payload.theme.qrFor };
 		if (this.config.theme && payload.theme) this.applyTheme(payload.theme);
 		if (payload.mode !== this.mode) {
 			this.mode = payload.mode;
@@ -121,19 +125,41 @@ Module.register("MMM-HomeMessages", {
 	},
 
 	notificationReceived (notification) {
-		if (notification === "DOM_OBJECTS_CREATED" && this.config.pairOnStart > 0) {
-			// Give the Pi a moment to know its address, then show the code.
-			setTimeout(() => {
-				fetch(`/${this.name}/pair`)
-					.then((r) => r.json())
-					.then((data) => data.urls[0] && this.showPair(data.urls[0], this.config.pairOnStart * 60))
-					.catch(() => {});
-			}, 3000);
-		}
+		if (notification !== "DOM_OBJECTS_CREATED") return;
+		// Give the Pi a moment to know its address, then show the code.
+		setTimeout(() => {
+			if (this.config.pairOnStart > 0) this.withPairUrl((url) => this.showPair(url, this.config.pairOnStart * 60));
+		}, 3000);
+		// Bring the small code back every so often. One cheap check a minute.
+		setInterval(() => this.maybeShowPair(), 60 * 1000);
 	},
 
 	/**
-	 * Show a "scan to open the app" card in the corner for a while.
+	 * Look up the app's address once, then reuse it.
+	 * @param {Function} done Called with the address.
+	 */
+	withPairUrl (done) {
+		if (this.pairUrl) return done(this.pairUrl);
+		fetch(`/${this.name}/pair`)
+			.then((r) => r.json())
+			.then((data) => {
+				if (!data.urls[0]) return;
+				this.pairUrl = data.urls[0];
+				done(this.pairUrl);
+			})
+			.catch(() => {});
+	},
+
+	/** Show the code again when it's been long enough, but not at night. */
+	maybeShowPair () {
+		const every = Number(this.qr.every) || 0;
+		if (every <= 0 || document.getElementById("home-pair") || document.getElementById("home-night")) return;
+		if (Date.now() - this.pairShownAt < every * 60 * 1000) return;
+		this.withPairUrl((url) => this.showPair(url, Number(this.qr.for) || 20));
+	},
+
+	/**
+	 * Show a small "scan to control" card in the corner for a while.
 	 * @param {string} url The app's address.
 	 * @param {number} seconds How long to show it.
 	 */
@@ -141,6 +167,7 @@ Module.register("MMM-HomeMessages", {
 		if (!url) return;
 		document.getElementById("home-pair")?.remove();
 		clearTimeout(this.pairTimer);
+		this.pairShownAt = Date.now();
 		const card = document.createElement("div");
 		card.id = "home-pair";
 		const img = document.createElement("img");
@@ -148,12 +175,10 @@ Module.register("MMM-HomeMessages", {
 		img.alt = "";
 		const text = document.createElement("div");
 		const title = document.createElement("b");
-		title.textContent = "Control this screen";
-		const hint = document.createElement("span");
-		hint.textContent = "Scan with your phone's camera, then add it to your home screen.";
+		title.textContent = "Scan to control";
 		const link = document.createElement("small");
 		link.textContent = url.replace(/^https?:\/\//, "");
-		text.append(title, hint, link);
+		text.append(title, link);
 		card.append(img, text);
 		document.body.appendChild(card);
 		this.pairTimer = setTimeout(() => {

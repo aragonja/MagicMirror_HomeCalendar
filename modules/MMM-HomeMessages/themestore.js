@@ -17,6 +17,8 @@ const BACKGROUNDS = ["glow", "solid", "photo"];
 const FONTS = ["modern", "soft", "classic"];
 const MAX_PHOTOS = 12;
 const HEX = /^#[0-9a-f]{6}$/i;
+const QR_EVERY = [0, 15, 30, 60, 120, 240];
+const QR_FOR = [10, 20, 30, 60];
 
 const DEFAULTS = {
 	preset: "glass",
@@ -26,7 +28,9 @@ const DEFAULTS = {
 	dim: 45, // % darker over a background picture, so text stays readable
 	glass: 60, // how strong the glass panels are, 0-100
 	font: "modern",
-	textSize: 100 // % of the normal size
+	textSize: 100, // % of the normal size
+	qrEvery: 30, // minutes between showings of the small "scan to control" code, 0 = never
+	qrFor: 20 // seconds it stays each time
 };
 delete DEFAULTS.name;
 
@@ -82,6 +86,8 @@ class ThemeStore {
 		out.glass = number(theme.glass, 0, 100, DEFAULTS.glass);
 		out.font = FONTS.includes(theme.font) ? theme.font : DEFAULTS.font;
 		out.textSize = number(theme.textSize, 80, 130, DEFAULTS.textSize);
+		out.qrEvery = QR_EVERY.includes(Number(theme.qrEvery)) ? Number(theme.qrEvery) : DEFAULTS.qrEvery;
+		out.qrFor = QR_FOR.includes(Number(theme.qrFor)) ? Number(theme.qrFor) : DEFAULTS.qrFor;
 		return out;
 	}
 
@@ -93,7 +99,8 @@ class ThemeStore {
 	 */
 	update (changes = {}) {
 		const next = { ...this.theme };
-		if (changes.reset) Object.assign(next, DEFAULTS);
+		// Going back to the original look leaves the QR code timing alone.
+		if (changes.reset) Object.assign(next, DEFAULTS, { qrEvery: next.qrEvery, qrFor: next.qrFor });
 		if (changes.preset && PRESETS[changes.preset]) {
 			const { accent, accent2, bgColor } = PRESETS[changes.preset];
 			Object.assign(next, { accent, accent2, bgColor, preset: changes.preset });
@@ -105,7 +112,7 @@ class ThemeStore {
 				next.preset = "custom";
 			}
 		}
-		for (const key of ["background", "photo", "dim", "glass", "font", "textSize"]) {
+		for (const key of ["background", "photo", "dim", "glass", "font", "textSize", "qrEvery", "qrFor"]) {
 			if (changes[key] !== undefined) next[key] = changes[key];
 		}
 		if (changes.background === "photo" && !this.photos().includes(next.photo)) {

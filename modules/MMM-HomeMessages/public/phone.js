@@ -317,6 +317,10 @@
 			photos.appendChild(tile);
 		}
 
+		if (document.activeElement !== $("qr-every")) $("qr-every").value = String(t.qrEvery ?? 30);
+		if (document.activeElement !== $("qr-for")) $("qr-for").value = String(t.qrFor ?? 20);
+		$("qr-for").disabled = Number($("qr-every").value) === 0;
+
 		for (const [id, key, unit] of [["dim", "dim", "%"], ["glass", "glass", "%"], ["size", "textSize", "%"]]) {
 			if (document.activeElement !== $(id)) $(id).value = t[key];
 			$(`${id}-out`).textContent = `${t[key]}${unit}`;
@@ -582,6 +586,18 @@
 			$("pair-qr").src = `pair.svg?url=${encodeURIComponent(url)}`;
 		})
 		.catch(() => ($("share-card").hidden = true));
+	const setQr = async (changes) => {
+		$("qr-for").disabled = Number($("qr-every").value) === 0;
+		try {
+			const result = await call("PUT", "/theme", changes);
+			theme = result.theme;
+			setStatus("pair-status", "Saved.");
+		} catch (error) {
+			setStatus("pair-status", error.message, true);
+		}
+	};
+	$("qr-every").addEventListener("change", () => setQr({ qrEvery: Number($("qr-every").value) }));
+	$("qr-for").addEventListener("change", () => setQr({ qrFor: Number($("qr-for").value) }));
 	$("pair-tv").addEventListener("click", async () => {
 		try {
 			await call("POST", "/pair/show", { seconds: 120 });

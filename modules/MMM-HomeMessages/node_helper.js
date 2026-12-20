@@ -19,7 +19,7 @@ const qrcode = require("./vendor/qrcode");
  *   POST   /MMM-HomeMessages/api/calendars { name, url, color }
  *   PATCH  /MMM-HomeMessages/api/calendars/:id { name, color }
  *   DELETE /MMM-HomeMessages/api/calendars/:id
- *   PUT    /MMM-HomeMessages/api/theme     { preset, accent, accent2, bgColor, background, photo, dim, glass, font, textSize, reset }
+ *   PUT    /MMM-HomeMessages/api/theme     { preset, accent, accent2, bgColor, background, photo, dim, glass, font, textSize, qrEvery, qrFor, reset }
  *   POST   /MMM-HomeMessages/api/backgrounds   a JPEG, PNG or WebP picture as the body; becomes the background
  *   DELETE /MMM-HomeMessages/api/backgrounds/:name
  *   POST   /MMM-HomeMessages/api/reload    reloads the screen

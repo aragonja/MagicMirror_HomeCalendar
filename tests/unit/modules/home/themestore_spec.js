@@ -44,6 +44,18 @@ describe("MMM-HomeMessages theme store", () => {
 		expect(() => store.update({ background: "photo" })).toThrow(/Upload a picture/);
 	});
 
+	it("keeps the QR code timing to the offered choices, and through a look reset", () => {
+		const store = new ThemeStore(file, photos);
+		expect(store.theme).toMatchObject({ qrEvery: 30, qrFor: 20 });
+		store.update({ qrEvery: 60, qrFor: 10 });
+		expect(new ThemeStore(file, photos).theme).toMatchObject({ qrEvery: 60, qrFor: 10 });
+		store.update({ qrEvery: 7, qrFor: "x" });
+		expect(store.theme).toMatchObject({ qrEvery: 30, qrFor: 20 });
+		store.update({ qrEvery: 0 });
+		store.update({ reset: true, preset: "glass" });
+		expect(store.theme.qrEvery).toBe(0);
+	});
+
 	it("saves an uploaded picture, uses it, and falls back when it's deleted", () => {
 		const store = new ThemeStore(file, photos);
 		expect(() => store.addPhoto(Buffer.from("<html>"))).toThrow(/JPEG, PNG or WebP/);
