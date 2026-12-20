@@ -3,12 +3,13 @@
  * Phones only use this over https (for example through Tailscale) or on
  * the Pi itself; on a plain http address the app still works, just without it.
  */
-const CACHE = "home-app-v1";
+const CACHE = "home-app-v2";
 const SHELL = [
 	"./",
 	"index.html",
 	"phone.css",
 	"phone.js",
+	"timepick.js",
 	"extras.js",
 	"photorules.js",
 	"manifest.webmanifest",

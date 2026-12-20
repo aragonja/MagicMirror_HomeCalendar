@@ -57,10 +57,8 @@
 		});
 		const times = document.createElement("div");
 		times.className = "pr-times";
-		const from = Object.assign(document.createElement("input"), { type: "time", value: s.from });
-		from.setAttribute("aria-label", "From");
-		const to = Object.assign(document.createElement("input"), { type: "time", value: s.to });
-		to.setAttribute("aria-label", "Until");
+		const from = TimePick.make(s.from, "From");
+		const to = TimePick.make(s.to, "Until");
 		for (const input of [from, to]) {
 			input.addEventListener("change", () => {
 				s.from = from.value;

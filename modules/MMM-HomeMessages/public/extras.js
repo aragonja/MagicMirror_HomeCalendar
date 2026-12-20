@@ -102,8 +102,8 @@
 	const renderNight = () => {
 		const n = state.night;
 		$("night-on").checked = n.enabled;
-		if (document.activeElement !== $("night-start")) $("night-start").value = n.start;
-		if (document.activeElement !== $("night-end")) $("night-end").value = n.end;
+		if (document.activeElement !== $("night-start")) TimePick.set($("night-start"), n.start);
+		if (document.activeElement !== $("night-end")) TimePick.set($("night-end"), n.end);
 		for (const b of document.querySelectorAll("#night-style button")) b.classList.toggle("on", b.dataset.style === n.style);
 		if (document.activeElement !== $("night-dim")) $("night-dim").value = n.dim;
 		$("night-dim-out").textContent = `${n.dim}%`;
@@ -146,8 +146,8 @@
 		if (!editingCommute) {
 			$("cm-home").value = c.home?.address || "";
 			$("cm-trips").replaceChildren(...(c.trips.length ? c.trips : [{ name: "Work", address: "" }]).map(tripRow));
-			$("cm-start").value = c.start;
-			$("cm-end").value = c.end;
+			TimePick.set($("cm-start"), c.start);
+			TimePick.set($("cm-end"), c.end);
 			$("cm-days").dataset.days = c.days;
 		}
 		$("cm-add").hidden = $("cm-trips").children.length >= 3;
