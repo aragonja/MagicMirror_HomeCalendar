@@ -49,24 +49,39 @@ step "Installing system packages (asks for your password)"
 sudo apt-get update -qq
 sudo apt-get install -y -qq git curl ca-certificates >/dev/null
 
-node_ok() {
-	command -v node >/dev/null 2>&1 || return 1
-	# MagicMirror needs Node 22.22.2 or newer in the 22 line, or 24+
-	node -e '
+# Same as scripts/pi/node-env.sh (this file runs before the app is downloaded)
+node_supported() {
+	"$1" -e '
 		const [a, b, c] = process.versions.node.split(".").map(Number);
-		const ok = a >= 24 || (a === 22 && (b > 22 || (b === 22 && c >= 2)));
-		process.exit(ok ? 0 : 1);
-	'
+		process.exit(a >= 24 || (a === 22 && (b > 22 || (b === 22 && c >= 2))) ? 0 : 1);
+	' 2>/dev/null
 }
 
-if node_ok; then
-	note "Node.js $(node -v) is already installed."
+use_supported_node() {
+	local candidate
+	for candidate in "$(command -v node 2>/dev/null)" /usr/bin/node /usr/local/bin/node; do
+		[ -n "$candidate" ] && [ -x "$candidate" ] || continue
+		if node_supported "$candidate"; then
+			PATH="$(dirname "$candidate"):$PATH"
+			export PATH
+			hash -r
+			return 0
+		fi
+	done
+	return 1
+}
+
+if use_supported_node; then
+	note "Node.js $(node -v) is ready."
 else
-	step "Installing Node.js 22"
-	curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - >/dev/null
+	if command -v node >/dev/null 2>&1; then
+		note "Node.js $(node -v) isn't one MagicMirror supports (it needs 22.22 or newer in the 22 line, or 24+)."
+	fi
+	step "Installing Node.js 24"
+	curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - >/dev/null
 	sudo apt-get install -y -qq nodejs >/dev/null
-	node_ok || {
-		echo "Node.js $(node -v 2>/dev/null || echo '(none)') is too old. Remove other Node versions (e.g. 'sudo snap remove node') and run this again." >&2
+	use_supported_node || {
+		echo "Couldn't set up a supported Node.js (found $(node -v 2>/dev/null || echo 'none')). Send a photo of this screen for help." >&2
 		exit 1
 	}
 	note "Node.js $(node -v) installed."
@@ -127,6 +142,10 @@ note "Added ~/.config/autostart/home-screen.desktop"
 # Desktop sessions that don't read ~/.config/autostart (Raspberry Pi OS labwc reads its own file)
 if [ -d /etc/xdg/labwc ] || [ -d "$HOME/.config/labwc" ]; then
 	mkdir -p "$HOME/.config/labwc"
+	# A personal autostart file replaces the system one, so start from a copy of it to keep the desktop and panel
+	if [ ! -f "$HOME/.config/labwc/autostart" ] && [ -f /etc/xdg/labwc/autostart ]; then
+		cp /etc/xdg/labwc/autostart "$HOME/.config/labwc/autostart"
+	fi
 	touch "$HOME/.config/labwc/autostart"
 	grep -q "scripts/pi/start.sh" "$HOME/.config/labwc/autostart" || echo "/bin/bash $DIR/scripts/pi/start.sh &" >>"$HOME/.config/labwc/autostart"
 	note "Added the screen to ~/.config/labwc/autostart"

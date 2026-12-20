@@ -10,6 +10,9 @@ exec 9>"$LOCK"
 flock -n 9 || exit 0
 
 cd "$DIR" || exit 1
+# shellcheck source=node-env.sh
+source "$DIR/scripts/pi/node-env.sh"
+use_supported_node || echo "No supported Node.js found. Run the installer again." >&2
 rm -f "$HOME/.home-screen-stop"
 
 # Keep the screen awake and unlocked (GNOME, as on Ubuntu Desktop)

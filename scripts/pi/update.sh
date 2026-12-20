@@ -4,6 +4,9 @@
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$DIR"
+# shellcheck source=node-env.sh
+source "$DIR/scripts/pi/node-env.sh"
+use_supported_node || echo "No supported Node.js found. Run the installer again." >&2
 echo "Getting the newest version..."
 git checkout -- package-lock.json 2>/dev/null || true # npm rewrites it; take GitHub's
 git pull --ff-only
