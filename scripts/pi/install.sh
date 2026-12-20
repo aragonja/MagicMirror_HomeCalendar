@@ -165,16 +165,24 @@ NoDisplay=true
 EOF
 note "Added ~/.config/autostart/home-screen.desktop"
 
-# Desktop sessions that don't read ~/.config/autostart (Raspberry Pi OS labwc reads its own file)
-if [ -d /etc/xdg/labwc ] || [ -d "$HOME/.config/labwc" ]; then
-	mkdir -p "$HOME/.config/labwc"
-	# A personal autostart file replaces the system one, so start from a copy of it to keep the desktop and panel
-	if [ ! -f "$HOME/.config/labwc/autostart" ] && [ -f /etc/xdg/labwc/autostart ]; then
-		cp /etc/xdg/labwc/autostart "$HOME/.config/labwc/autostart"
+# Raspberry Pi OS with labwc: its system autostart already runs the ~/.config/autostart entries
+# (lxsession-xdg-autostart). labwc runs both the system and the personal autostart files, so only
+# add a personal line when the system file doesn't do that.
+LABWC_USER="$HOME/.config/labwc/autostart"
+if [ -f "$LABWC_USER" ] && [ -f /etc/xdg/labwc/autostart ]; then
+	# Undo an earlier version of this installer that copied the whole system file (it doubled the panel)
+	if diff -q <(grep -v "scripts/pi/start.sh" "$LABWC_USER") /etc/xdg/labwc/autostart >/dev/null 2>&1; then
+		rm -f "$LABWC_USER"
+		note "Removed a copy of the desktop's startup list that made the panel show twice."
 	fi
-	touch "$HOME/.config/labwc/autostart"
-	grep -q "scripts/pi/start.sh" "$HOME/.config/labwc/autostart" || echo "/bin/bash $DIR/scripts/pi/start.sh &" >>"$HOME/.config/labwc/autostart"
+fi
+if [ -f /etc/xdg/labwc/autostart ] && ! grep -q "xdg-autostart" /etc/xdg/labwc/autostart; then
+	mkdir -p "$HOME/.config/labwc"
+	touch "$LABWC_USER"
+	grep -q "scripts/pi/start.sh" "$LABWC_USER" || echo "/bin/bash $DIR/scripts/pi/start.sh &" >>"$LABWC_USER"
 	note "Added the screen to ~/.config/labwc/autostart"
+elif [ -f "$LABWC_USER" ] && grep -q "scripts/pi/start.sh" "$LABWC_USER"; then
+	sed -i "\#scripts/pi/start.sh#d" "$LABWC_USER"
 fi
 
 if [ "$AUTOLOGIN" -eq 1 ]; then

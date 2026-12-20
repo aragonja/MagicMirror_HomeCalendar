@@ -32,6 +32,8 @@ else
 	target="start:wayland"
 fi
 
+echo "--- $(date) session: type=${XDG_SESSION_TYPE:-unset} wayland=${WAYLAND_DISPLAY:-unset} x11=${DISPLAY:-unset} desktop=${XDG_CURRENT_DESKTOP:-unset} node=$(node -v)" >>"$LOG"
+
 while true; do
 	# Keep the log from growing forever
 	if [ -f "$LOG" ] && [ "$(stat -c %s "$LOG")" -gt 5000000 ]; then mv -f "$LOG" "$LOG.old"; fi
