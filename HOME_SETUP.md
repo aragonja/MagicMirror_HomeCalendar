@@ -38,7 +38,7 @@ curl -fsSL https://raw.githubusercontent.com/aragonja/MagicMirror_HomeCalendar/m
 
 ### Raspberry Pi 3 and other small Pis
 
-On a Pi with 1 GB of memory or less, the installer switches the desktop to X11, which is lighter, and the screen turns on a light mode by itself (no blur behind panels, no slow photo zoom). If the Pi's graphics chip fails, the screen notices and draws without it from then on. Use the official Raspberry Pi power supply: an "Undervoltage detected" message means the Pi isn't getting enough power, and it will freeze or restart.
+On a Pi with 1 GB of memory, like the Pi 3, the installer switches the desktop to X11, which is lighter. The screen is then shown in Chromium, full screen, instead of MagicMirror's own window, which can stay black on a Pi 3. It also turns on a light mode by itself (no blur behind panels, no slow photo zoom). To pick yourself, write `browser` or `electron` into `~/.home-screen-mode` and reboot. If the Pi's graphics chip fails, the screen notices and draws without it from then on. Use the official Raspberry Pi power supply: an "Undervoltage detected" message means the Pi isn't getting enough power, and it will freeze or restart.
 
 ### Everyday commands
 

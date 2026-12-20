@@ -213,6 +213,10 @@ if [ "${MEM_KB:-0}" -lt 1500000 ] && command -v raspi-config >/dev/null 2>&1; th
 	sudo raspi-config nonint do_wayland W1 ||
 		note "Couldn't switch it. Do it by hand: sudo raspi-config > Advanced Options > Wayland > X11, then reboot."
 	note "The screen also turns on its light mode by itself (no blur, no photo zoom)."
+	if ! command -v chromium-browser >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1; then
+		sudo apt-get install -y -qq chromium-browser >/dev/null 2>&1 || sudo apt-get install -y -qq chromium >/dev/null
+	fi
+	note "On this Pi the screen is shown in Chromium, which is lighter and more dependable than MagicMirror's own window."
 fi
 if command -v vcgencmd >/dev/null 2>&1; then
 	THROTTLED="$(vcgencmd get_throttled 2>/dev/null | cut -d= -f2)"
