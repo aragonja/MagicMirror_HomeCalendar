@@ -12,7 +12,7 @@ const qrcode = require("./vendor/qrcode");
 /**
  * Hosts the phone page and its small API:
  *   GET    /MMM-HomeMessages/              the page to send messages from
- *   GET    /MMM-HomeMessages/api/state     messages, mode and people
+ *   GET    /MMM-HomeMessages/api/state     messages, mode, people, and whether the screen is showing
  *   POST   /MMM-HomeMessages/api/messages  { text, from, to, hours }
  *   DELETE /MMM-HomeMessages/api/messages/:id
  *   POST   /MMM-HomeMessages/api/mode      { mode: "calendar" | "art" }
@@ -32,6 +32,8 @@ const qrcode = require("./vendor/qrcode");
 module.exports = NodeHelper.create({
 	start () {
 		this.config = { pin: "", people: [], maxMessages: 20, defaultHours: 24, appUrl: "" };
+		this.startedAt = Date.now();
+		this.screen = { seenAt: 0, hidden: false };
 		this.store = new MessageStore(path.join(this.path, "data", "messages.json"), this.config);
 		this.calendars = new CalendarStore(path.join(this.path, "data", "calendars.json"));
 		this.theme = new ThemeStore(path.join(this.path, "data", "theme.json"), path.join(this.path, "data", "backgrounds"));
@@ -51,12 +53,27 @@ module.exports = NodeHelper.create({
 	},
 
 	socketNotificationReceived (notification, payload) {
+		if (notification === "HM_ALIVE" || notification === "HM_CONFIG") {
+			this.screen = { seenAt: Date.now(), hidden: notification === "HM_ALIVE" && Boolean(payload?.hidden) };
+		}
 		if (notification === "HM_CONFIG") {
 			this.config = { ...this.config, ...payload };
 			this.store.maxMessages = this.config.maxMessages;
 			this.store.defaultHours = this.config.defaultHours;
 			this.broadcast();
 		}
+	},
+
+	/**
+	 * Whether the wall screen is showing: its page checks in once a minute.
+	 * Nothing for 2.5 minutes means the browser closed, crashed or lost its connection.
+	 * @returns {{ok: boolean, starting: boolean, hidden: boolean, secondsAgo: number|null}} Screen status.
+	 */
+	screenStatus () {
+		const secondsAgo = this.screen.seenAt ? Math.round((Date.now() - this.screen.seenAt) / 1000) : null;
+		const starting = secondsAgo === null && Date.now() - this.startedAt < 3 * 60 * 1000;
+		const ok = secondsAgo !== null && secondsAgo < 150 && !this.screen.hidden;
+		return { ok: ok || starting, starting, hidden: this.screen.hidden, secondsAgo };
 	},
 
 	broadcast () {
@@ -126,7 +143,8 @@ module.exports = NodeHelper.create({
 				calendars: this.calendars.listPublic(),
 				theme: this.theme.theme,
 				presets: ThemeStore.presets,
-				backgrounds: this.theme.photos()
+				backgrounds: this.theme.photos(),
+				screen: this.screenStatus()
 			});
 		});
 

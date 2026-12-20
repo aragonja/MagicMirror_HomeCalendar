@@ -100,6 +100,7 @@
 			$("pr-wake-min").value = String(rules.wake.minutes);
 			$("pr-idle-box").hidden = !rules.idle.enabled;
 			$("pr-wake-box").hidden = !rules.wake.enabled;
+			$("pr-borders").checked = rules.blurBorders !== false;
 		}
 
 		const why = { schedule: "photo time", idle: "nobody's around", app: "turned on in the app", motion: "" }[data.status.reason] || "";
@@ -139,6 +140,11 @@
 	});
 	$("pr-wake-min").addEventListener("change", () => {
 		rules.wake.minutes = Number($("pr-wake-min").value);
+		save();
+	});
+
+	$("pr-borders").addEventListener("change", () => {
+		rules.blurBorders = $("pr-borders").checked;
 		save();
 	});
 

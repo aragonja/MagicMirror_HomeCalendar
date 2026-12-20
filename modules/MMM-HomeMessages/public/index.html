@@ -17,7 +17,11 @@
   </head>
   <body>
     <div id="glow" aria-hidden="true"></div>
-    <div id="offline" hidden>Can't reach the home screen. Trying again…</div>
+    <div id="offline" hidden>Can't reach the home screen. The Pi may be off or off the Wi-Fi. Trying again…</div>
+    <div id="screen-down" hidden role="alert">
+      <b>The wall screen isn't showing</b>
+      <span id="screen-down-why"></span>
+    </div>
 
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
       <symbol id="i-chat" viewBox="0 0 24 24">
@@ -287,6 +291,8 @@
                 <option value="15">15 minutes</option>
               </select>
             </div>
+
+            <label class="check"><input id="pr-borders" type="checkbox" /> Blurred borders on photos that don't fill the screen</label>
 
             <p class="hint" id="pr-sensor"></p>
             <p class="status" id="pr-status" role="status"></p>

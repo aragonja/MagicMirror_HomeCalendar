@@ -12,7 +12,8 @@
 	const DEFAULTS = {
 		schedules: [], // [{ days: [1,2,3,4,5], from: "09:00", to: "15:00" }]
 		idle: { enabled: false, minutes: 15 }, // photos after this long with no motion (needs a sensor)
-		wake: { enabled: true, minutes: 5 } // motion shows the calendar for this long, even in photo time
+		wake: { enabled: true, minutes: 5 }, // motion shows the calendar for this long, even in photo time
+		blurBorders: true // photos that don't fit the screen get a soft, blurred border instead of being cropped
 	};
 
 	const toMin = (hhmm) => {
@@ -41,7 +42,8 @@
 		return {
 			schedules,
 			idle: { enabled: Boolean(input.idle?.enabled), minutes: clamp(input.idle?.minutes, 1, 240, DEFAULTS.idle.minutes) },
-			wake: { enabled: input.wake?.enabled === undefined ? DEFAULTS.wake.enabled : Boolean(input.wake.enabled), minutes: clamp(input.wake?.minutes, 1, 60, DEFAULTS.wake.minutes) }
+			wake: { enabled: input.wake?.enabled === undefined ? DEFAULTS.wake.enabled : Boolean(input.wake.enabled), minutes: clamp(input.wake?.minutes, 1, 60, DEFAULTS.wake.minutes) },
+			blurBorders: input.blurBorders === undefined ? DEFAULTS.blurBorders : Boolean(input.blurBorders)
 		};
 	};
 

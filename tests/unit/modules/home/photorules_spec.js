@@ -8,7 +8,8 @@ const at = (h, m = 0, day = 19) => new Date(2026, 11, day, h, m);
 describe("MMM-PhotoArt photo time rules", () => {
 	it("cleans what the app sends", () => {
 		const rules = Rules.clean({ schedules: [{ days: [5, 1, 1, 9], from: "09:00", to: "15:00" }, { from: "bad", to: "10:00" }], idle: { enabled: 1, minutes: 900 } });
-		expect(rules).toEqual({ schedules: [{ days: [1, 5], from: "09:00", to: "15:00" }], idle: { enabled: true, minutes: 240 }, wake: { enabled: true, minutes: 5 } });
+		expect(rules).toEqual({ schedules: [{ days: [1, 5], from: "09:00", to: "15:00" }], idle: { enabled: true, minutes: 240 }, wake: { enabled: true, minutes: 5 }, blurBorders: true });
+		expect(Rules.clean({ blurBorders: false }).blurBorders).toBe(false);
 	});
 
 	it("follows the days, including windows past midnight", () => {

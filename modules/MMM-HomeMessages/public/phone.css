@@ -139,6 +139,7 @@ select {
   color: var(--text);
   font: inherit;
   font-size: 1rem;
+  line-height: 1.25;
   transition: border-color 0.2s;
 }
 
@@ -150,6 +151,22 @@ select:focus {
 
 textarea {
   resize: vertical;
+}
+
+/* iPhone draws date boxes wider and taller than other fields; make them match. */
+input[type="date"] {
+  display: block;
+  min-width: 0;
+  height: 46px;
+  min-height: 46px;
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+}
+
+input[type="date"]::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: left;
 }
 
 input[type="range"] {
@@ -266,6 +283,23 @@ p.howto {
   color: #1a0509;
   font-weight: 600;
   text-align: center;
+}
+
+#screen-down {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  background: #fbbf24;
+  color: #1c1303;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+#screen-down b {
+  display: block;
+  font-size: 1rem;
 }
 
 /* ---------- Lists ---------- */

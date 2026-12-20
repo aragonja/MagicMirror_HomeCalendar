@@ -33,6 +33,10 @@ Module.register("MMM-HomeMessages", {
 			defaultHours: this.config.defaultHours,
 			appUrl: this.config.appUrl
 		});
+		// Check in once a minute so the app can tell when the screen stops showing.
+		const checkIn = () => this.sendSocketNotification("HM_ALIVE", { hidden: document.hidden });
+		setInterval(checkIn, 60 * 1000);
+		document.addEventListener("visibilitychange", checkIn);
 	},
 
 	getStyles () {

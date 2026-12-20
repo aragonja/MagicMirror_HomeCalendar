@@ -9,7 +9,7 @@ Module.register("MMM-PhotoArt", {
 		interval: 60, // seconds per photo
 		fade: 3, // seconds of crossfade
 		shuffle: true,
-		fit: "cover", // "cover" fills the screen, "contain" shows the whole photo
+		fit: "cover", // "cover" fills the screen, "contain" shows the whole photo. Blurred borders (Screen tab in the app) show odd-shaped photos whole either way.
 		slowZoom: true, // gentle Ken Burns drift
 		keepVisible: ["MMM-HomeMessages"], // modules that stay on top of the art
 		schedule: [], // e.g. [{ from: "21:00", to: "23:30" }]. Easier: set schedules in the control app (Screen tab).
@@ -79,7 +79,11 @@ Module.register("MMM-PhotoArt", {
 
 	socketNotificationReceived (notification, payload) {
 		if (notification === "PA_RULES") {
+			const borders = this.rules.blurBorders;
 			this.rules = PhotoArtRules.clean(payload.rules);
+			if (borders !== this.rules.blurBorders && this.current && this.index >= 0) {
+				this.paint(this.wrapper.querySelectorAll(".pa-layer")[this.index], this.current.img, this.current.src);
+			}
 			this.motion = payload.motion || this.motion;
 			this.checkSchedule();
 			return;
@@ -172,12 +176,69 @@ Module.register("MMM-PhotoArt", {
 			this.index = (this.index + 1) % 2;
 			const incoming = layers[this.index];
 			const outgoing = layers[(this.index + 1) % 2];
-			incoming.style.backgroundImage = `url("${src}")`;
+			this.current = { img, src };
+			this.paint(incoming, img, src);
 			incoming.classList.remove("shown");
 			void incoming.offsetWidth; // restart the drift animation
 			incoming.classList.add("shown");
 			outgoing.classList.remove("shown");
 		};
 		img.src = src;
+	},
+
+	/**
+	 * Put a photo on a layer. With blurred borders on, a photo that is a
+	 * different shape from the screen (portrait, square…) is shown whole, with
+	 * a soft blurred copy of itself filling the space around it. Photos that
+	 * nearly match the screen still fill it.
+	 * @param {HTMLElement} layer The layer to paint.
+	 * @param {HTMLImageElement} img The loaded photo.
+	 * @param {string} src Its address.
+	 */
+	paint (layer, img, src) {
+		const url = `url("${src}")`;
+		const screen = window.innerWidth / Math.max(1, window.innerHeight);
+		const shape = img.naturalWidth / Math.max(1, img.naturalHeight);
+		const misfit = Math.max(screen, shape) / Math.min(screen, shape) > 1.1;
+		if (!this.rules.blurBorders || (!misfit && this.config.fit === "cover")) {
+			layer.style.backgroundImage = url;
+			layer.style.backgroundSize = "";
+			return;
+		}
+		const backdrop = this.backdrop(img, screen);
+		layer.style.backgroundImage = backdrop ? `${url}, url("${backdrop}")` : url;
+		layer.style.backgroundSize = backdrop ? "contain, 100% 100%" : "contain";
+	},
+
+	/**
+	 * Make the blurred border once per photo, the cheap way: shrink the photo
+	 * to a tiny picture, blur that, and let the screen stretch it. No live
+	 * blur filter, so it's easy on a Raspberry Pi 3.
+	 * @param {HTMLImageElement} img The loaded photo.
+	 * @param {number} screen Screen width / height.
+	 * @returns {string} A small JPEG data URL, or "" if it can't be made.
+	 */
+	backdrop (img, screen) {
+		try {
+			const w = 64;
+			const h = Math.max(1, Math.round(w / screen));
+			const canvas = document.createElement("canvas");
+			canvas.width = w;
+			canvas.height = h;
+			const ctx = canvas.getContext("2d");
+			// Cover the canvas, a little oversized so the blur doesn't fade at the edges.
+			const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight) * 1.25;
+			const dw = img.naturalWidth * scale;
+			const dh = img.naturalHeight * scale;
+			ctx.imageSmoothingQuality = "high";
+			if ("filter" in ctx) ctx.filter = "blur(3px)";
+			ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+			ctx.filter = "none";
+			ctx.fillStyle = "rgba(0, 0, 0, 0.3)"; // a little darker, so the photo stands out
+			ctx.fillRect(0, 0, w, h);
+			return canvas.toDataURL("image/jpeg", 0.85);
+		} catch {
+			return "";
+		}
 	}
 });

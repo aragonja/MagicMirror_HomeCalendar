@@ -37,11 +37,12 @@
 			});
 		} catch {
 			$("offline").hidden = false;
+			$("screen-down").hidden = true;
 			$("live-dot").classList.add("off");
 			throw new Error("Can't reach the home screen. Is it turned on?");
 		}
 		$("offline").hidden = true;
-		$("live-dot").classList.remove("off");
+		if ($("screen-down").hidden) $("live-dot").classList.remove("off");
 		if (res.status === 401) {
 			showPin();
 			throw new Error("Wrong PIN.");
@@ -122,6 +123,24 @@
 		}
 	};
 
+	const ago = (seconds) => {
+		const min = Math.round(seconds / 60);
+		if (min < 60) return `${min} min ago`;
+		if (min < 48 * 60) return `${Math.round(min / 60)} h ago`;
+		return `${Math.round(min / 1440)} days ago`;
+	};
+
+	const renderScreen = (screen) => {
+		const down = Boolean(screen && !screen.ok);
+		$("screen-down").hidden = !down;
+		$("live-dot").classList.toggle("off", down);
+		if (!down) return;
+		const seen = screen.secondsAgo === null ? "It hasn't checked in since the Pi started." : `Last seen ${ago(screen.secondsAgo)}.`;
+		$("screen-down-why").textContent = screen.hidden
+			? "The screen's browser is open but hidden behind another window."
+			: `${seen} The screen's browser may have closed or frozen. If it doesn't come back, restart it on the Pi.`;
+	};
+
 	const render = (state) => {
 		$("pin-box").hidden = true;
 		$("app").hidden = false;
@@ -133,6 +152,7 @@
 		}
 		renderMessages(state.messages);
 		renderCalendars(state.calendars || []);
+		renderScreen(state.screen);
 		if (state.theme) {
 			presets = state.presets || presets;
 			backgrounds = state.backgrounds || [];
