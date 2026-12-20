@@ -4,7 +4,6 @@
 DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 LOG="$HOME/.home-screen.log"
 LOCK="${XDG_RUNTIME_DIR:-/tmp}/home-screen.lock"
-FLAGS="$HOME/.home-screen-electron-flags"
 
 # Only one copy at a time
 exec 9>"$LOCK"
@@ -38,6 +37,8 @@ if [ "$MODE" != "electron" ] && [ "$MODE" != "browser" ]; then
 fi
 [ "$MODE" = "browser" ] && [ -z "$CHROMIUM" ] && MODE=electron
 PROFILE="$HOME/.config/home-screen-browser"
+# Extra switches for the window program, kept apart for Electron and Chromium
+FLAGS="$HOME/.home-screen-$MODE-flags"
 
 if [ -n "${HOME_SCREEN_TARGET:-}" ]; then
 	target="$HOME_SCREEN_TARGET"
