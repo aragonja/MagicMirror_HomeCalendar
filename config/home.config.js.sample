@@ -1,7 +1,14 @@
 /* Home Calendar Screen config
  *
- * Copy this file to config/config.js and fill in the parts marked TODO.
- * Setup steps are in HOME_SETUP.md.
+ * Copy this file to config/config.js. It works as it is: calendars, messages, lists,
+ * the look and photos are all set from the phone app (http://<pi-address>:8080/control).
+ *
+ * Things you may want to change here, each marked "Optional" below:
+ *   - weather place (lat/lon, in both weather modules)
+ *   - names for messages, and a PIN for the app (MMM-HomeMessages)
+ *   - music: Last.fm or Spotify (MMM-NowPlaying)
+ *   - live traffic: a free TomTom key (the drive times module)
+ * Setup steps for each are in HOME_SETUP.md.
  */
 const config = {
 	// Listen on the home network so phones can open the message page.
@@ -73,7 +80,7 @@ const config = {
 			position: "top_left",
 			config: {
 				show: "commute",
-				tomtomKey: "" // TODO (optional): free TomTom key for live traffic, see HOME_SETUP.md
+				tomtomKey: "" // Optional: free TomTom key for live traffic, see HOME_SETUP.md
 			}
 		},
 		{
@@ -84,7 +91,7 @@ const config = {
 				appendLocationNameToHeader: false,
 				weatherProvider: "openmeteo",
 				type: "current",
-				// Rohnert Park, CA. Find other places at https://www.latlong.net
+				// Optional: Rohnert Park, CA. Find other places at https://www.latlong.net (change both weather modules)
 				lat: 38.3396,
 				lon: -122.7011,
 				tempUnits: "imperial", // °F
@@ -115,9 +122,9 @@ const config = {
 			position: "top_right",
 			config: {
 				source: "auto", // "spotify", "lastfm", or "auto" (Spotify when connected, otherwise Last.fm)
-				lastfmUser: "", // TODO (Last.fm): your Last.fm user name
-				lastfmApiKey: "", // TODO (Last.fm): API key from https://www.last.fm/api/account/create
-				clientId: "", // TODO (Spotify): Client ID from https://developer.spotify.com/dashboard
+				lastfmUser: "", // Optional (Last.fm): your Last.fm user name
+				lastfmApiKey: "", // Optional (Last.fm): API key from https://www.last.fm/api/account/create
+				clientId: "", // Optional (Spotify Premium): Client ID from https://developer.spotify.com/dashboard
 				redirectUri: "http://127.0.0.1:8080/MMM-NowPlaying/callback"
 			}
 		},
@@ -141,12 +148,12 @@ const config = {
 			module: "MMM-HomeMessages",
 			position: "top_left",
 			config: {
-				pin: "", // TODO (optional): a PIN the phone page asks for, e.g. "2468"
-				people: ["Everyone"], // TODO: names to pick from, e.g. ["Everyone", "Mom", "Dad", "Sam"]
+				pin: "", // Optional: a PIN the phone page asks for, e.g. "2468"
+				people: ["Everyone"], // Optional: names to pick from, e.g. ["Everyone", "Mom", "Dad", "Sam"]
 				maxShown: 3,
 				defaultHours: 24,
 				pairOnStart: 3, // minutes the "scan to open the app" QR shows after the screen starts (0 = never)
-				appUrl: "" // optional: the app address for the QR, e.g. "https://homepi.tail1234.ts.net/control" (see HOME_SETUP.md)
+				appUrl: "" // Optional: the app address for the QR, e.g. "https://homepi.tail1234.ts.net/control" (see HOME_SETUP.md)
 			}
 		},
 		{

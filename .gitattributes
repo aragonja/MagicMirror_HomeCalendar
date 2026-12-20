@@ -4,6 +4,9 @@
 # and leave all files detected as binary untouched.
 * text=auto
 
+# Shell scripts run on the Raspberry Pi and must keep Linux line endings
+*.sh text eol=lf
+
 #
 # The above will handle all files NOT found below
 # https://help.github.com/articles/dealing-with-line-endings/
@@ -53,4 +56,4 @@ Dockerfile* text
 *.zip binary
 *.7z binary
 *.ttf binary
-*.pyc binary
+*.pyc binary

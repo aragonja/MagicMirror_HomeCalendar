@@ -86,7 +86,7 @@ class CalendarStore {
 	/**
 	 * Download the start of a calendar link to make sure it really is a calendar.
 	 * @param {string} url A normalized calendar link.
-	 * @param {Function} fetchImpl fetch, swappable for tests.
+	 * @param {typeof fetch} fetchImpl fetch, swappable for tests.
 	 */
 	static async verify (url, fetchImpl = fetch) {
 		let res;

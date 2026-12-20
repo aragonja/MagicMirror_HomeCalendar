@@ -182,11 +182,23 @@ html.home-theme .calendar .time {
 }
 
 html.home-theme .calendar .symbol {
-  padding-right: 0.55rem;
+  align-items: center;
 }
 
+/* A dot in the calendar's color, like the big calendar, instead of an icon on every row */
 html.home-theme .calendar .symbol span {
-  font-size: 0.7rem;
+  width: 0.5rem;
+  margin-right: 0.7rem;
+}
+
+html.home-theme .calendar .symbol span::before {
+  content: "";
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentcolor;
+  box-shadow: 0 0 0.5rem currentcolor;
 }
 
 /* ---------- Weather ---------- */

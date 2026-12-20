@@ -2,33 +2,66 @@
 
 A wall display for the house, built on MagicMirror². On top of the usual clock and weather it adds:
 
-- **Calendars from Google and iCloud**, side by side, each with its own color.
-- **A big month calendar** in the middle of the screen (`modules/MMM-CalendarView`).
-- **A message board** (`modules/MMM-HomeMessages`): anyone at home opens a page on their phone and sends a kind note to the screen.
-- **Photo art mode** (`modules/MMM-PhotoArt`): one tap turns the screen into a full-screen, slowly fading photo slideshow, and it can switch on by itself on a schedule.
+- **A phone app** to run it all: install it from a QR code on the screen, and use it at home or, with Tailscale, from anywhere (section 2).
+- **A big month calendar** in the middle, with Google and iCloud calendars side by side, each in its own color (section 3).
+- **A message board**: anyone at home sends a note to the screen from their phone.
+- **Looks you choose** from the app: color styles, glow, solid or picture backgrounds, glass strength, text size and font.
+- **Music now playing** from Spotify or Last.fm (section 5).
+- **Photo art**: a full-screen photo slideshow from an iCloud shared album or a folder, on a schedule or when nobody's around (section 6).
+- **Night mode, a grocery list, birthdays and morning drive times** (section 7).
+
+The added modules live in `modules/MMM-CalendarView`, `MMM-HomeMessages` (the app, messages and looks), `MMM-HomeExtras`, `MMM-NowPlaying` and `MMM-PhotoArt`.
 
 ## 1. Set up the Raspberry Pi
 
-Use a Raspberry Pi 4 or 5 with Raspberry Pi OS (64-bit, with desktop).
+Use a Raspberry Pi 4 or 5 with a 64-bit desktop system: **Ubuntu Desktop** or **Raspberry Pi OS (with desktop)**. Connect it to the TV or monitor and to your home Wi-Fi, then open a **Terminal** on the Pi and paste this one line:
 
 ```bash
-# Node.js 22 or newer
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-sudo apt install -y nodejs git
-
-# Get this project
-cd ~
-git clone https://github.com/aragonja/MagicMirror_HomeCalendar.git MagicMirror
-cd MagicMirror
-npm run install-mm
-
-# Start from the home config
-cp config/home.config.js.sample config/config.js
-cp config/custom.css.sample config/custom.css
+curl -fsSL https://raw.githubusercontent.com/aragonja/MagicMirror_HomeCalendar/master/scripts/pi/install.sh | bash
 ```
 
-Then start it with `npm run start` and add your calendars from the control app (below). The optional settings are marked `TODO` in `config/config.js`.
-To check the config for mistakes: `npm run config:check`.
+It asks for your password once, then takes 5 to 10 minutes. It:
+
+- installs Node.js 22 if the Pi doesn't have it,
+- downloads this project to `~/MagicMirror` and installs its parts,
+- makes `config/config.js` from the home sample (an existing one is kept),
+- starts the screen whenever the Pi turns on: it turns on automatic login and adds the screen to the desktop's startup apps,
+- keeps the screen from going to sleep or locking.
+
+When it's done, run `sudo reboot`. The Pi comes back straight to the home screen, with a QR code for the phone app in the corner for 3 minutes.
+
+To also set up the phone app for use away from home, add `--tailscale` (see "Use the app away from home" below):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aragonja/MagicMirror_HomeCalendar/master/scripts/pi/install.sh | bash -s -- --tailscale
+```
+
+### Everyday commands
+
+| To...                                  | Run on the Pi                                                    |
+| -------------------------------------- | ---------------------------------------------------------------- |
+| Get the newest version from GitHub     | `~/MagicMirror/scripts/pi/update.sh`                             |
+| Restart the screen after a config edit | `~/MagicMirror/scripts/pi/restart.sh`                            |
+| See what went wrong                    | `tail -50 ~/.home-screen.log`                                    |
+| Check the config for mistakes          | `cd ~/MagicMirror && npm run config:check`                       |
+| Close the screen to use the desktop    | `~/MagicMirror/scripts/pi/stop.sh` (`restart.sh` brings it back) |
+
+Your calendars, messages, lists, looks and photos are saved on the Pi in each module's `data` folder, and updates keep them. To move what you set up on another computer, copy its `modules/MMM-HomeMessages/data`, `modules/MMM-HomeExtras/data` and `modules/MMM-PhotoArt/data` folders into the same places on the Pi.
+
+### Setting it up by hand
+
+If you'd rather not use the installer:
+
+```bash
+git clone https://github.com/aragonja/MagicMirror_HomeCalendar.git ~/MagicMirror
+cd ~/MagicMirror
+npm run install-mm
+cp config/home.config.js.sample config/config.js
+cp config/custom.css.sample config/custom.css
+npm run start
+```
+
+To start it at login, add `~/MagicMirror/scripts/pi/start.sh` to your desktop's startup apps.
 
 ## 2. The control app
 
@@ -111,7 +144,7 @@ If your phone shows **"This device is not allowed to access your mirror"**, your
 ipWhitelist: ["127.0.0.1", "::1", "192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12", "100.64.0.0/10", "fc00::/7", "fe80::/10"],
 ```
 
-Then restart MagicMirror (`pm2 restart magicmirror`, or stop and start `npm run start`). Write the ranges plainly, as above: this version of MagicMirror doesn't match ranges written as `"::ffff:192.168.0.0/16"`, so that form blocks every phone. `ipWhitelist: []` also works, but it lets in any device that can reach the Pi.
+Then restart the screen with `~/MagicMirror/scripts/pi/restart.sh`. Write the ranges plainly, as above: this version of MagicMirror doesn't match ranges written as `"::ffff:192.168.0.0/16"`, so that form blocks every phone. `ipWhitelist: []` also works, but it lets in any device that can reach the Pi.
 
 ## 3. The big calendar
 
@@ -256,24 +289,9 @@ These come from the `MMM-HomeExtras` module. The sample config shows it three ti
 
 ## 8. Start on boot
 
-```bash
-sudo npm install -g pm2
-cd ~/MagicMirror
-pm2 start npm --name magicmirror -- run start
-pm2 save
-pm2 startup   # then run the command it prints
-```
+The installer in section 1 already does this. If you set things up by hand, add `~/MagicMirror/scripts/pi/start.sh` to your desktop's startup apps (on Ubuntu: **Startup Applications**), and turn on automatic login (on Ubuntu: **Settings > System > Users > Automatic Login**). `start.sh` keeps the screen awake and restarts it if it ever stops.
 
-To restart after changing the config: `pm2 restart magicmirror`.
-
-**Turn the screen off at night** (Raspberry Pi OS with Wayland). Run `crontab -e` and add:
-
-```text
-0 23 * * * WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR=/run/user/1000 wlr-randr --output HDMI-A-1 --off
-0 6  * * * WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR=/run/user/1000 wlr-randr --output HDMI-A-1 --on
-```
-
-Run `wlr-randr` once to see your screen's output name if it isn't `HDMI-A-1`.
+**Turn the screen off at night:** use **Night mode** in the app's Screen tab. "Clock only" shows a dim clock; the screen stays on, so check your TV's own sleep timer if you want it fully off.
 
 ## Keeping up with MagicMirror
 

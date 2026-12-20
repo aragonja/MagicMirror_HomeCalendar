@@ -1,3 +1,5 @@
+> **Home Calendar Screen:** this fork turns MagicMirror² into a family wall display with a big calendar, a phone app, messages, music, photo art, night mode, groceries, birthdays and drive times. Setup steps are in [HOME_SETUP.md](HOME_SETUP.md). The rest of this page is MagicMirror²'s own readme.
+
 # ![MagicMirror²: The open source modular smart mirror platform.](.github/header.png)
 
 <p style="text-align: center">

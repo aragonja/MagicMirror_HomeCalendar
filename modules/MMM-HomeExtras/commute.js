@@ -11,7 +11,7 @@ const TIMEOUT = 15000;
 
 /**
  * @param {string} url URL to get.
- * @param {Function} fetchImpl fetch to use.
+ * @param {typeof fetch} fetchImpl fetch to use.
  * @returns {Promise<object>} The JSON answer.
  */
 const getJson = async (url, fetchImpl = fetch) => {
@@ -30,7 +30,7 @@ const getJson = async (url, fetchImpl = fetch) => {
 /**
  * Turn an address into a map position.
  * @param {string} address What the person typed.
- * @param {Function} fetchImpl fetch to use.
+ * @param {typeof fetch} fetchImpl fetch to use.
  * @returns {Promise<{address: string, label: string, lat: number, lon: number}>} The place.
  */
 const geocode = async (address, fetchImpl = fetch) => {

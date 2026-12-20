@@ -152,9 +152,15 @@ Module.register("MMM-CalendarView", {
 
 	/**
 	 * In each day, hide the events that don't fit and say how many more there are.
+	 * Also shortens today's "TODAY" tag to its dot when the day is too narrow for it.
 	 * @param {HTMLElement} wrapper The calendar element.
 	 */
 	fitCells (wrapper) {
+		const tag = wrapper.querySelector(".cv-today");
+		if (tag) {
+			tag.classList.remove("dot-only");
+			if (tag.scrollWidth > tag.clientWidth + 1) tag.classList.add("dot-only");
+		}
 		for (const cell of wrapper.querySelectorAll(".cv-day")) {
 			cell.querySelector(".cv-more")?.remove();
 			const chips = [...cell.querySelectorAll(".cv-event")];

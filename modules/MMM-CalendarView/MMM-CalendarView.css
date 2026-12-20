@@ -171,6 +171,11 @@
   text-transform: uppercase;
 }
 
+.calendar-view .cv-today.dot-only {
+  font-size: 0;
+  letter-spacing: 0;
+}
+
 .calendar-view .cv-today::before {
   display: inline-block;
   width: 0.4rem;
