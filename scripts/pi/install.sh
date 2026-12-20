@@ -47,7 +47,7 @@ fi
 # --- 1. System packages and Node.js ---------------------------------------------------------
 step "Installing system packages (asks for your password)"
 sudo apt-get update -qq
-sudo apt-get install -y -qq git curl ca-certificates >/dev/null
+sudo apt-get install -y -qq git curl ca-certificates fonts-noto-color-emoji >/dev/null # emoji font, so 🍕 in messages shows on the screen
 
 # Same as scripts/pi/node-env.sh (this file runs before the app is downloaded)
 node_supported() {
