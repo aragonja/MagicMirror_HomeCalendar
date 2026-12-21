@@ -1,0 +1,101 @@
+/* "Sunny today", "Rain likely this afternoon"... under the current weather. */
+.weather-outlook {
+  text-align: left;
+}
+
+.weather-outlook.empty {
+  display: none;
+}
+
+.weather-outlook .wo-main {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.weather-outlook .wo-icon {
+  flex-shrink: 0;
+  width: 2rem;
+  color: var(--home-accent, #ffd25a);
+  font-size: 1.6rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.weather-outlook[data-kind="rain"] .wo-icon,
+.weather-outlook[data-kind="storm"] .wo-icon {
+  color: #6ec3ff;
+}
+
+.weather-outlook[data-kind="snow"] .wo-icon {
+  color: #e6f4ff;
+}
+
+.weather-outlook[data-kind="cloudy"] .wo-icon,
+.weather-outlook[data-kind="fog"] .wo-icon {
+  color: #c9d1dc;
+}
+
+.weather-outlook .wo-text {
+  min-width: 0;
+}
+
+.weather-outlook .wo-headline {
+  color: #fff;
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+
+.weather-outlook .wo-detail {
+  color: rgb(255 255 255 / 55%);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.weather-outlook .wo-blocks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+  margin-top: 0.8rem;
+}
+
+.weather-outlook .wo-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.4rem 0.2rem;
+  border-radius: 0.7rem;
+  background: rgb(255 255 255 / 4%);
+}
+
+.weather-outlook .wo-block .wi {
+  color: var(--home-accent, #ffd25a);
+  font-size: 1.05rem;
+}
+
+.weather-outlook .wo-block.wo-rain .wi,
+.weather-outlook .wo-block.wo-storm .wi {
+  color: #6ec3ff;
+}
+
+.weather-outlook .wo-block.wo-snow .wi {
+  color: #e6f4ff;
+}
+
+.weather-outlook .wo-block.wo-cloudy .wi,
+.weather-outlook .wo-block.wo-fog .wi {
+  color: #c9d1dc;
+}
+
+.weather-outlook .wo-label {
+  color: rgb(255 255 255 / 60%);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.weather-outlook .wo-pop {
+  color: #6ec3ff;
+  font-size: 0.66rem;
+}
