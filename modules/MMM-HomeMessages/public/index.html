@@ -143,12 +143,14 @@
         <section data-tab="lists" data-title="Lists" hidden>
           <div class="card" id="groceries-card">
             <p class="label">Groceries</p>
+            <p class="saved-note" id="lists-saved" hidden></p>
             <form id="grocery-add" class="inline">
               <input id="grocery-text" maxlength="60" placeholder="Milk, eggs, bananas…" autocomplete="off" aria-label="Add to the grocery list" />
               <button type="submit" class="accent">Add</button>
             </form>
             <ul id="groceries" class="rows checks"></ul>
             <button type="button" id="grocery-clear" class="small ghost" hidden>Clear checked items</button>
+            <button type="button" id="grocery-share" class="small ghost" hidden>Share the list</button>
             <p class="status" id="grocery-status" role="status"></p>
           </div>
 

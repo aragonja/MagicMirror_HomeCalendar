@@ -88,6 +88,8 @@ The control page is an installable app: it gets its own icon, opens full screen 
 
 At home, over plain `http://`, the app needs the Pi to be on, and it shows "Can't reach the screen" when you're out of the house. To use it from anywhere, with a proper `https://` address that also lets the app keep working while it loads, set up Tailscale below.
 
+**Your grocery list away from home.** The phone keeps a copy of the lists each time it loads them. When the Pi can't be reached, the app opens on the Lists tab and shows that copy, read-only, with the time it was saved. Phones only let an app open with no connection from an `https://` address, so this needs the Tailscale address below. Over plain `http://`, tap **Share the list** on the Lists tab before you leave to text yourself a copy.
+
 ### Use the app away from home (Tailscale, free)
 
 [Tailscale](https://tailscale.com) makes a private network between your phone and the Pi. Nothing is opened on your router and nobody else can reach the screen.

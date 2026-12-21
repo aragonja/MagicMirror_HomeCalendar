@@ -303,6 +303,28 @@ p.howto {
 }
 
 /* ---------- Lists ---------- */
+.saved-note {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(251, 191, 36, 0.14);
+  color: #fbbf24;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+/* Away from home: the lists are a saved copy, so nothing can be changed. */
+section.readonly form,
+section.readonly ul.rows li button.x,
+section.readonly #birthdays li button,
+section.readonly #grocery-clear {
+  display: none;
+}
+
+section.readonly ul.rows li button.tick {
+  pointer-events: none;
+}
+
 ul.rows {
   margin: 0;
   padding: 0;
@@ -861,7 +883,9 @@ label.check input {
 }
 
 label.check input:checked {
-  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5' fill='none' stroke='%2305070a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat;
+  background: var(--accent)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5' fill='none' stroke='%2305070a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center /
+    16px no-repeat;
 }
 
 /* Time choices (9:30 PM): a plain list, centred like a field. */
