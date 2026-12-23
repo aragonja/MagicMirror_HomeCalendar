@@ -4,6 +4,35 @@
 	const from = () => localStorage.getItem("home-from") || "";
 	let state = null;
 	let editingCommute = false;
+	let readOnly = false;
+	let firstLoad = true;
+
+	// The lists are kept on the phone too, so they can still be read away from home.
+	const SAVED = "home-lists";
+	const saveLists = () => {
+		try {
+			localStorage.setItem(SAVED, JSON.stringify({ groceries: state.groceries, birthdays: state.birthdays, at: Date.now() }));
+		} catch {
+			// Storage full or turned off: the live list still works.
+		}
+	};
+	const savedLists = () => {
+		try {
+			const saved = JSON.parse(localStorage.getItem(SAVED));
+			return saved && Array.isArray(saved.groceries) && Array.isArray(saved.birthdays) ? saved : null;
+		} catch {
+			return null;
+		}
+	};
+	const savedWhen = (at) => {
+		const d = new Date(at);
+		const time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+		const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86400000);
+		if (days === 0) return `today at ${time}`;
+		if (days === 1) return `yesterday at ${time}`;
+		if (days < 7) return `${d.toLocaleDateString(undefined, { weekday: "long" })} at ${time}`;
+		return `${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })} at ${time}`;
+	};
 
 	const setStatus = (id, text, isError = false) => {
 		const el = $(id);
@@ -54,6 +83,8 @@
 			list.appendChild(li);
 		}
 		$("grocery-clear").hidden = !items.some((i) => i.done);
+		$("grocery-send").hidden = !items.some((i) => !i.done);
+		showSent();
 	};
 
 	$("grocery-add").addEventListener("submit", async (event) => {
@@ -65,6 +96,62 @@
 		input.focus();
 	});
 	$("grocery-clear").addEventListener("click", () => change("POST", "/groceries/clear", null, "grocery-status"));
+
+	// ---------- Send the list to a phone (WhatsApp or a text), then clear it ----------
+	const SENT = "home-grocery-sent";
+	const PHONE = "home-grocery-phone";
+	$("grocery-phone").value = localStorage.getItem(PHONE) || "";
+	$("grocery-phone").addEventListener("change", () => localStorage.setItem(PHONE, $("grocery-phone").value.trim()));
+
+	const sentIds = () => {
+		try {
+			const ids = JSON.parse(localStorage.getItem(SENT));
+			return Array.isArray(ids) ? ids : [];
+		} catch {
+			return [];
+		}
+	};
+	// After sending, offer to clear just the items that were sent (not ones added since).
+	const showSent = () => {
+		const ids = sentIds().filter((id) => state?.groceries.some((i) => i.id === id));
+		$("grocery-sent").hidden = ids.length === 0;
+		const n = ids.length;
+		$("grocery-sent-text").textContent = `Sent it? Clear the ${n === 1 ? "item" : `${n} items`} you sent from the list.`;
+	};
+
+	const send = (app) => {
+		const items = state.groceries.filter((i) => !i.done);
+		if (items.length === 0) return;
+		const text = ["Groceries:", ...items.map((i) => `• ${i.text}`)].join("\n");
+		const number = $("grocery-phone").value.trim();
+		localStorage.setItem(PHONE, number);
+		localStorage.setItem(SENT, JSON.stringify(items.map((i) => i.id)));
+		showSent();
+		const body = encodeURIComponent(text);
+		if (app === "wa") {
+			const digits = number.replace(/\D/g, "");
+			location.href = `whatsapp://send?text=${body}${digits ? `&phone=${digits}` : ""}`;
+		} else {
+			const ios = (/iphone|ipad|ipod/i).test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+			location.href = `sms:${encodeURIComponent(number)}${ios ? "&" : "?"}body=${body}`;
+		}
+	};
+	$("grocery-wa").addEventListener("click", () => send("wa"));
+	$("grocery-sms").addEventListener("click", () => send("sms"));
+
+	$("grocery-sent-keep").addEventListener("click", () => {
+		localStorage.removeItem(SENT);
+		showSent();
+	});
+	$("grocery-sent-clear").addEventListener("click", async () => {
+		const ids = sentIds().filter((id) => state.groceries.some((i) => i.id === id));
+		for (const id of ids) {
+			if (!(await change("DELETE", `/groceries/${id}`, null, "grocery-status"))) return;
+		}
+		localStorage.removeItem(SENT);
+		showSent();
+		setStatus("grocery-status", "List cleared.");
+	});
 
 	// ---------- Birthdays ----------
 	const renderBirthdays = () => {
@@ -206,6 +293,17 @@
 	};
 
 	/**
+	 * Switch the lists between live and the saved, read-only copy.
+	 * @param {number|null} savedAt When the copy was saved, or null for live.
+	 */
+	const setReadOnly = (savedAt) => {
+		readOnly = savedAt !== null;
+		document.querySelector("section[data-tab=lists]").classList.toggle("readonly", readOnly);
+		$("lists-saved").hidden = !readOnly;
+		if (readOnly) $("lists-saved").textContent = `Saved copy from ${savedWhen(savedAt)}. You can change the list once you're back home.`;
+	};
+
+	/**
 	 * Send a change and redraw with the answer.
 	 * @param {string} method HTTP method.
 	 * @param {string} path API path.
@@ -217,6 +315,8 @@
 	const change = async (method, path, body, statusId, keepStatus = false) => {
 		try {
 			state = await call(method, path, body);
+			saveLists();
+			setReadOnly(null);
 			if (!keepStatus) setStatus(statusId, "");
 			render();
 			return true;
@@ -227,14 +327,35 @@
 	};
 
 	const refresh = async () => {
+		const wasFirst = firstLoad;
+		firstLoad = false;
 		try {
 			state = await call("GET", "/state");
-		} catch {
+		} catch (error) {
 			// Not installed on this screen (or offline): hide its parts.
 			for (const id of ["night-card", "commute-card"]) $(id).hidden = true;
+			// The Pi answered (a wrong PIN, or no lists module): nothing saved to show.
+			const away = !error.status;
+			const saved = away ? savedLists() : null;
+			if (saved) {
+				state = { ...state, groceries: saved.groceries, birthdays: saved.birthdays };
+				setReadOnly(saved.at);
+				// The rest of the app waits for the Pi; the lists don't have to.
+				if ($("pin-box").hidden) $("app").hidden = $("tabs").hidden = false;
+				renderGroceries();
+				renderBirthdays();
+				// Opened away from home: go straight to the list, without changing the usual first tab.
+				if (wasFirst && !new URLSearchParams(location.search).get("tab")) {
+					const usual = localStorage.getItem("home-tab");
+					document.querySelector("#tabs button[data-tab=lists]").click();
+					if (usual) localStorage.setItem("home-tab", usual);
+				}
+			}
 			document.querySelector("#tabs button[data-tab=lists]").hidden = !state;
 			return;
 		}
+		saveLists();
+		setReadOnly(null);
 		for (const id of ["night-card", "commute-card"]) $(id).hidden = false;
 		document.querySelector("#tabs button[data-tab=lists]").hidden = false;
 		render();

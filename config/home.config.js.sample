@@ -101,6 +101,12 @@ const config = {
 			}
 		},
 		{
+			// Sunny, cloudy, windy or rain over the next hours. Uses the weather module's place.
+			module: "MMM-WeatherOutlook",
+			position: "top_right",
+			header: "Next few hours"
+		},
+		{
 			module: "weather",
 			position: "top_right",
 			header: "This week",

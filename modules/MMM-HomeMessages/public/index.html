@@ -143,12 +143,29 @@
         <section data-tab="lists" data-title="Lists" hidden>
           <div class="card" id="groceries-card">
             <p class="label">Groceries</p>
+            <p class="saved-note" id="lists-saved" hidden></p>
             <form id="grocery-add" class="inline">
               <input id="grocery-text" maxlength="60" placeholder="Milk, eggs, bananas…" autocomplete="off" aria-label="Add to the grocery list" />
               <button type="submit" class="accent">Add</button>
             </form>
             <ul id="groceries" class="rows checks"></ul>
             <button type="button" id="grocery-clear" class="small ghost" hidden>Clear checked items</button>
+            <div id="grocery-send" class="send" hidden>
+              <p class="label">Send the list to your phone</p>
+              <div class="send-buttons">
+                <button type="button" id="grocery-wa" class="small">WhatsApp</button>
+                <button type="button" id="grocery-sms" class="small">Text message</button>
+              </div>
+              <input id="grocery-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Your number, e.g. +1 707 555 0123 (optional)" aria-label="Number to send the list to" />
+              <p class="hint">The number is kept on this phone only. Leave it empty to pick who to send to.</p>
+            </div>
+            <div id="grocery-sent" class="saved-note" hidden>
+              <span id="grocery-sent-text"></span>
+              <div class="send-buttons">
+                <button type="button" id="grocery-sent-clear" class="small accent">Clear them</button>
+                <button type="button" id="grocery-sent-keep" class="small ghost">Keep the list</button>
+              </div>
+            </div>
             <p class="status" id="grocery-status" role="status"></p>
           </div>
 

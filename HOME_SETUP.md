@@ -10,7 +10,7 @@ A wall display for the house, built on MagicMirror². On top of the usual clock 
 - **Photo art**: a full-screen photo slideshow from an iCloud shared album or a folder, on a schedule or when nobody's around (section 6).
 - **Night mode, a grocery list, birthdays and morning drive times** (section 7).
 
-The added modules live in `modules/MMM-CalendarView`, `MMM-HomeMessages` (the app, messages and looks), `MMM-HomeExtras`, `MMM-NowPlaying` and `MMM-PhotoArt`.
+The added modules live in `modules/MMM-CalendarView`, `MMM-HomeMessages` (the app, messages and looks), `MMM-HomeExtras`, `MMM-NowPlaying`, `MMM-PhotoArt` and `MMM-WeatherOutlook`.
 
 ## 1. Set up the Raspberry Pi
 
@@ -113,7 +113,7 @@ The app has five tabs:
 
 - **Messages:** write a note, add an emoji, choose who it's for and who it's from, and how long it stays (2 hours up to a week, or until removed). You can remove messages too.
 - **Calendars:** add or remove Google and iCloud calendars (steps for each are shown in the app). New calendars appear on the screen within a few seconds, without a restart.
-- **Lists:** the shared grocery list (add from any phone, tap to check off, then **Clear checked items**) and birthdays (name, date, and an optional message for the day).
+- **Lists:** the shared grocery list (add from any phone, tap to check off, then **Clear checked items**) and birthdays (name, date, and an optional message for the day). Before you go shopping, tap **WhatsApp** or **Text message** to send the grocery list to your phone, then **Clear them** to empty it. Put in your number to skip picking who to send to; it's kept on that phone only.
 - **Look:** change how the screen looks. Pick a style (Glass Night, Aurora, Ember, Forest, Rosé, Deep Sea or Graphite), or choose your own highlight and second color. For the background, pick **Glow** (soft light in your colors), **Solid**, or **Picture** to upload a photo from your phone and choose how much to darken it. You can also set how strong the glass panels are, the text size and the font. A small preview at the top shows your changes, and the screen changes within a second.
 - **Screen:** switch between **Calendar** and **Photo art**, refresh the screen, and set up **Night mode** and **Morning drive times**.
 
@@ -180,6 +180,20 @@ html.home-layout {
 ## 4. Weather
 
 The sample is set up for Rohnert Park, CA in °F. To change the place, set `lat`, `lon` and `header` on both `weather` modules (look up coordinates at [latlong.net](https://www.latlong.net)).
+
+Under the current weather, a "Next few hours" card says in plain words whether it's going to be sunny, cloudy, windy or rainy (or snowy, or stormy), and when, such as "Rain likely this afternoon, 70% chance around 3 pm". A row of four small icons shows the next 12 hours, three at a time. It comes from the `MMM-WeatherOutlook` module and uses the same free Open-Meteo forecast and the same place as the `weather` module, so there's nothing to sign up for.
+
+`scripts/pi/update.sh` adds this card to your `config.js` by itself (it saves the old one as `config.js.before-update`). To add it by hand instead, put it between the two `weather` modules:
+
+```text
+		{
+			module: "MMM-WeatherOutlook",
+			position: "top_right",
+			header: "Next few hours"
+		},
+```
+
+Options (all optional): `hours` (how far ahead, default 12), `rainChance` (the % chance at which rain counts, default 40), `windyGust` and `windySpeed` (mph at which it counts as windy, default 25 and 18), `showBlocks: false` to hide the row of icons, and `lat`/`lon` to use a different place from the weather module.
 
 ## 5. Music: now playing
 
