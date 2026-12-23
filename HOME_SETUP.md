@@ -183,7 +183,7 @@ The sample is set up for Rohnert Park, CA in °F. To change the place, set `lat`
 
 Under the current weather, a "Next few hours" card says in plain words whether it's going to be sunny, cloudy, windy or rainy (or snowy, or stormy), and when, such as "Rain likely this afternoon, 70% chance around 3 pm". A row of four small icons shows the next 12 hours, three at a time. It comes from the `MMM-WeatherOutlook` module and uses the same free Open-Meteo forecast and the same place as the `weather` module, so there's nothing to sign up for.
 
-If your `config.js` was made before this card existed, add it between the two `weather` modules:
+`scripts/pi/update.sh` adds this card to your `config.js` by itself (it saves the old one as `config.js.before-update`). To add it by hand instead, put it between the two `weather` modules:
 
 ```text
 		{

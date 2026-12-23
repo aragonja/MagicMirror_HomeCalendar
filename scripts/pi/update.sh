@@ -12,6 +12,7 @@ git checkout -- package-lock.json 2>/dev/null || true # npm rewrites it; take Gi
 git pull --ff-only
 echo "Installing its parts..."
 npm run install-mm --silent
+node scripts/pi/add-new-cards.js || true
 [ -e node_modules/electron/dist/electron ] || node node_modules/electron/install.js
 chmod +x scripts/pi/*.sh
 "$DIR/scripts/pi/restart.sh"
