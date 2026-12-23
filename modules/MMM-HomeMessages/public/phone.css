@@ -313,11 +313,38 @@ p.howto {
   line-height: 1.45;
 }
 
+.send {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.send-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+
+.send .hint {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+}
+
+#grocery-sent {
+  margin: 14px 0 0;
+}
+
+#grocery-sent .send-buttons {
+  margin-bottom: 0;
+}
+
 /* Away from home: the lists are a saved copy, so nothing can be changed. */
 section.readonly form,
 section.readonly ul.rows li button.x,
 section.readonly #birthdays li button,
-section.readonly #grocery-clear {
+section.readonly #grocery-clear,
+section.readonly #grocery-sent {
   display: none;
 }
 

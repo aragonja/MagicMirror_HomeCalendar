@@ -83,7 +83,8 @@
 			list.appendChild(li);
 		}
 		$("grocery-clear").hidden = !items.some((i) => i.done);
-		$("grocery-share").hidden = !items.some((i) => !i.done);
+		$("grocery-send").hidden = !items.some((i) => !i.done);
+		showSent();
 	};
 
 	$("grocery-add").addEventListener("submit", async (event) => {
@@ -96,15 +97,60 @@
 	});
 	$("grocery-clear").addEventListener("click", () => change("POST", "/groceries/clear", null, "grocery-status"));
 
-	// A copy that lives outside the app: works on any network, even where the app can't open.
-	$("grocery-share").addEventListener("click", async () => {
-		const text = ["Groceries:", ...state.groceries.filter((i) => !i.done).map((i) => `• ${i.text}`)].join("\n");
-		if (navigator.share) {
-			await navigator.share({ text }).catch(() => {});
-			return;
+	// ---------- Send the list to a phone (WhatsApp or a text), then clear it ----------
+	const SENT = "home-grocery-sent";
+	const PHONE = "home-grocery-phone";
+	$("grocery-phone").value = localStorage.getItem(PHONE) || "";
+	$("grocery-phone").addEventListener("change", () => localStorage.setItem(PHONE, $("grocery-phone").value.trim()));
+
+	const sentIds = () => {
+		try {
+			const ids = JSON.parse(localStorage.getItem(SENT));
+			return Array.isArray(ids) ? ids : [];
+		} catch {
+			return [];
 		}
-		const ios = (/iphone|ipad|ipod/i).test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-		location.href = `sms:${ios ? "&" : "?"}body=${encodeURIComponent(text)}`;
+	};
+	// After sending, offer to clear just the items that were sent (not ones added since).
+	const showSent = () => {
+		const ids = sentIds().filter((id) => state?.groceries.some((i) => i.id === id));
+		$("grocery-sent").hidden = ids.length === 0;
+		const n = ids.length;
+		$("grocery-sent-text").textContent = `Sent it? Clear the ${n === 1 ? "item" : `${n} items`} you sent from the list.`;
+	};
+
+	const send = (app) => {
+		const items = state.groceries.filter((i) => !i.done);
+		if (items.length === 0) return;
+		const text = ["Groceries:", ...items.map((i) => `• ${i.text}`)].join("\n");
+		const number = $("grocery-phone").value.trim();
+		localStorage.setItem(PHONE, number);
+		localStorage.setItem(SENT, JSON.stringify(items.map((i) => i.id)));
+		showSent();
+		const body = encodeURIComponent(text);
+		if (app === "wa") {
+			const digits = number.replace(/\D/g, "");
+			location.href = `whatsapp://send?text=${body}${digits ? `&phone=${digits}` : ""}`;
+		} else {
+			const ios = (/iphone|ipad|ipod/i).test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+			location.href = `sms:${encodeURIComponent(number)}${ios ? "&" : "?"}body=${body}`;
+		}
+	};
+	$("grocery-wa").addEventListener("click", () => send("wa"));
+	$("grocery-sms").addEventListener("click", () => send("sms"));
+
+	$("grocery-sent-keep").addEventListener("click", () => {
+		localStorage.removeItem(SENT);
+		showSent();
+	});
+	$("grocery-sent-clear").addEventListener("click", async () => {
+		const ids = sentIds().filter((id) => state.groceries.some((i) => i.id === id));
+		for (const id of ids) {
+			if (!(await change("DELETE", `/groceries/${id}`, null, "grocery-status"))) return;
+		}
+		localStorage.removeItem(SENT);
+		showSent();
+		setStatus("grocery-status", "List cleared.");
 	});
 
 	// ---------- Birthdays ----------

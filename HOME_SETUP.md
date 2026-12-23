@@ -88,8 +88,6 @@ The control page is an installable app: it gets its own icon, opens full screen 
 
 At home, over plain `http://`, the app needs the Pi to be on, and it shows "Can't reach the screen" when you're out of the house. To use it from anywhere, with a proper `https://` address that also lets the app keep working while it loads, set up Tailscale below.
 
-**Your grocery list away from home.** The phone keeps a copy of the lists each time it loads them. When the Pi can't be reached, the app opens on the Lists tab and shows that copy, read-only, with the time it was saved. Phones only let an app open with no connection from an `https://` address, so this needs the Tailscale address below. Over plain `http://`, tap **Share the list** on the Lists tab before you leave to text yourself a copy.
-
 ### Use the app away from home (Tailscale, free)
 
 [Tailscale](https://tailscale.com) makes a private network between your phone and the Pi. Nothing is opened on your router and nobody else can reach the screen.
@@ -115,7 +113,7 @@ The app has five tabs:
 
 - **Messages:** write a note, add an emoji, choose who it's for and who it's from, and how long it stays (2 hours up to a week, or until removed). You can remove messages too.
 - **Calendars:** add or remove Google and iCloud calendars (steps for each are shown in the app). New calendars appear on the screen within a few seconds, without a restart.
-- **Lists:** the shared grocery list (add from any phone, tap to check off, then **Clear checked items**) and birthdays (name, date, and an optional message for the day).
+- **Lists:** the shared grocery list (add from any phone, tap to check off, then **Clear checked items**) and birthdays (name, date, and an optional message for the day). Before you go shopping, tap **WhatsApp** or **Text message** to send the grocery list to your phone, then **Clear them** to empty it. Put in your number to skip picking who to send to; it's kept on that phone only.
 - **Look:** change how the screen looks. Pick a style (Glass Night, Aurora, Ember, Forest, Rosé, Deep Sea or Graphite), or choose your own highlight and second color. For the background, pick **Glow** (soft light in your colors), **Solid**, or **Picture** to upload a photo from your phone and choose how much to darken it. You can also set how strong the glass panels are, the text size and the font. A small preview at the top shows your changes, and the screen changes within a second.
 - **Screen:** switch between **Calendar** and **Photo art**, refresh the screen, and set up **Night mode** and **Morning drive times**.
 
