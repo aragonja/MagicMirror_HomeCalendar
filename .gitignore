@@ -88,6 +88,7 @@ tests/**/.tmp/
 !/modules/MMM-CalendarView
 !/modules/MMM-NowPlaying
 !/modules/MMM-HomeExtras
+!/modules/MMM-WeatherOutlook
 /modules/MMM-NowPlaying/data/
 /modules/MMM-HomeMessages/data/
 /modules/MMM-PhotoArt/data/
