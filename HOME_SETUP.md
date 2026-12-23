@@ -94,20 +94,16 @@ At home, over plain `http://`, the app needs the Pi to be on, and it shows "Can'
 
 [Tailscale](https://tailscale.com) makes a private network between your phone and the Pi. Nothing is opened on your router and nobody else can reach the screen.
 
-1. Make a free Tailscale account. In the [admin console](https://login.tailscale.com/admin/dns), under **DNS**, turn on **MagicDNS** and **HTTPS Certificates**.
-2. On the Pi:
+1. Make a free Tailscale account at [tailscale.com](https://tailscale.com) (on your phone is fine), and install the **Tailscale** app on your phone, signed in.
+2. On the Pi, run:
 
    ```bash
-   curl -fsSL https://tailscale.com/install.sh | sh
-   sudo tailscale up
-   sudo tailscale serve --bg 8080
+   bash ~/MagicMirror/scripts/pi/tailscale.sh
    ```
 
-   The last command prints the Pi's address, such as `https://homepi.tail1234.ts.net/`.
+   It installs Tailscale and shows a QR code: scan it with your phone and sign in with the same account. If Tailscale's https addresses are off for your account, it shows a second code: scan it, turn on **MagicDNS** if it's off, and tap **Enable HTTPS**. It then gives the app an address such as `https://homepi.tail1234.ts.net/control`, puts it in `config.js` as `appUrl` so the TV's QR code shows it, and restarts the screen. Safe to run again.
 
-3. Install the **Tailscale** app on your phone and sign in with the same account.
-4. Open `https://homepi.tail1234.ts.net/control` (with your Pi's name) and add it to your home screen as above. It works at home and away.
-5. So the TV's QR code shows that address too, put it in `config.js` under `MMM-HomeMessages`: `appUrl: "https://homepi.tail1234.ts.net/control"`.
+3. On your phone, scan the TV's QR code, open it in Safari and add it to your home screen as above (delete the old icon). It works at home and away, as long as the Tailscale app is on.
 
 Requests through `tailscale serve` reach MagicMirror from the Pi itself, which `ipWhitelist` already allows, so nothing else needs changing. To turn it off: `sudo tailscale serve --https=443 off`.
 
